@@ -1,0 +1,15 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Experimental / draft / backup files
+new/
+old/
+test/
+main_copy.py

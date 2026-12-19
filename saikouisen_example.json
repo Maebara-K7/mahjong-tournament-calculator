@@ -1,0 +1,57 @@
+[
+  {
+    "scenario": {
+      "ruleset_name": "SK",
+      "start_pts": [
+        42.1,
+        -10.7,
+        -50.5,
+        19.1
+      ],
+      "hanchan_raw_pts": [
+        [
+          42100,
+          29300,
+          9500,
+          39100
+        ]
+      ],
+      "pts_in_hand": [
+        13600,
+        35300,
+        42100,
+        29000
+      ],
+      "oya": 3,
+      "honba": 0,
+      "deposit": 0,
+      "riichi_status": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "player_to_ask": 2,
+      "goal_placement": 2,
+      "other_players_pts": [],
+      "tiebreaker": [
+        0,
+        2,
+        3,
+        1
+      ],
+      "current_total_pts": [
+        -4.3,
+        4.6,
+        -8.4,
+        8.1
+      ],
+      "player_id_map": [
+        0,
+        3,
+        1,
+        2
+      ]
+    }
+  }
+]

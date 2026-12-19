@@ -1,0 +1,4672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="author" content="Maebara-K7" />
+<title>立直麻将终局条件计算器</title>
+<style>
+  :root {
+    --bg: #f5f6f4;
+    --surface: #ffffff;
+    --surface-subtle: #f0f3f1;
+    --surface-hover: #e8eeeb;
+    --border: #d9e0dc;
+    --border-strong: #bcc7c1;
+    --text: #18221e;
+    --text-secondary: #4e5f57;
+    --text-muted: #76877f;
+    --accent: #0f766e;
+    --accent-hover: #0d625b;
+    --accent-soft: #e6f4f1;
+    --accent-border: #9ad1c8;
+    --ok: #15803d;
+    --ok-soft: #eaf7ef;
+    --warn: #b45309;
+    --warn-soft: #fef6e7;
+    --warn-border: #f3d08f;
+    --bad: #be123c;
+    --bad-soft: #fdf0f3;
+    --bad-border: #f3bcc9;
+    --end-bg: #eef2ff;
+    --end-text: #3730a3;
+    --cont-bg: #fff7ed;
+    --cont-text: #9a3412;
+    --shadow-sm: 0 1px 2px rgba(15, 35, 28, 0.05);
+    --shadow-md: 0 6px 20px rgba(15, 35, 28, 0.09);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Header */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  .topbar-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.2;
+    margin-top: 2px;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Layout */
+  .app-shell {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 18px 20px 36px;
+    display: grid;
+    grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .app-shell {
+      grid-template-columns: 1fr;
+      padding: 14px 12px 28px;
+    }
+    .topbar-inner {
+      padding: 10px 12px;
+    }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .card-body {
+    padding: 14px 16px;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Buttons */
+  button, select, input {
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s, transform 0.08s;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+
+  .btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost:hover {
+    background: var(--surface-subtle);
+    color: var(--text);
+    border-color: transparent;
+  }
+
+  .btn-warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-color: var(--warn-border);
+  }
+
+  .btn-warn:hover {
+    background: #fdecc8;
+  }
+
+  /* Form controls */
+  .field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    letter-spacing: 0.02em;
+  }
+
+  .input, .select {
+    width: 100%;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 0 9px;
+    outline: none;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+
+  .input:focus, .select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 12px;
+  }
+  .controls-grid > div {
+    min-width: 0;
+  }
+
+  .col-span-2 {
+    grid-column: span 2;
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    height: 34px;
+    background: var(--surface);
+  }
+
+  .stepper button {
+    width: 30px;
+    flex-shrink: 0;
+    height: 100%;
+    border: none;
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .stepper button:hover {
+    background: var(--surface-hover);
+  }
+
+  .stepper input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: none;
+    height: 100%;
+    text-align: center;
+    outline: none;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    -webkit-text-fill-color: var(--text);
+    background: var(--surface);
+    padding: 0 4px;
+    opacity: 1;
+    -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .label-row .field-label {
+    margin-bottom: 0;
+  }
+  .honba-remind {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--warn);
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    padding: 0 6px;
+    border-radius: 999px;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .honba-remind.confirmed {
+    color: var(--ok);
+    background: var(--ok-soft);
+    border-color: #b7e4c7;
+  }
+  .auto-deposit-box {
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .auto-deposit-box.has-deposit {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+  .auto-deposit-box.invalid {
+    background: var(--bad-soft);
+    border-color: var(--bad-border);
+    color: var(--bad);
+  }
+  .auto-deposit-val {
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .auto-deposit-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .auto-deposit-box.has-deposit .auto-deposit-sub {
+    color: var(--accent);
+    opacity: 0.85;
+  }
+
+  /* Segmented controls */
+  .seg-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    background: var(--surface-subtle);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+
+  .seg-btn {
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 5px 4px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+  }
+
+  .seg-btn:hover {
+    color: var(--text);
+  }
+
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .goal-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Rule summary badges */
+  .rule-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .badge-accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+
+  .badge-warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-color: var(--warn-border);
+  }
+
+  /* Seat board & Drag-and-drop */
+  .swap-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .toggle-pill input {
+    accent-color: var(--accent);
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .seat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .seat-row {
+    display: grid;
+    grid-template-columns: 28px 34px 1fr;
+    gap: 8px;
+    align-items: stretch;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px 8px 6px;
+    transition: border-color 0.14s, background 0.14s, box-shadow 0.14s, transform 0.12s;
+    position: relative;
+  }
+
+  .seat-row.is-oya {
+    border-color: var(--accent-border);
+    background: linear-gradient(90deg, rgba(15, 118, 110, 0.045) 0%, #fff 28%);
+  }
+
+  .seat-row.drag-over {
+    border-color: var(--accent);
+    border-style: dashed;
+    background: var(--accent-soft);
+    transform: scale(1.01);
+  }
+
+  .seat-row.dragging {
+    opacity: 0.45;
+    box-shadow: var(--shadow-md);
+  }
+
+  .drag-handle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: grab;
+    color: var(--text-muted);
+    border-radius: 6px;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .drag-handle:hover {
+    background: var(--surface-subtle);
+    color: var(--accent);
+  }
+
+  .drag-handle:active {
+    cursor: grabbing;
+  }
+
+  .seat-wind-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .wind-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .wind-badge:hover {
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .seat-row.is-oya .wind-badge {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .seat-move-btns {
+    display: flex;
+    gap: 2px;
+  }
+
+  .mini-icon-btn {
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    border-radius: 4px;
+    font-size: 9px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mini-icon-btn:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+
+  .mini-icon-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .seat-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .seat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .seat-name-input {
+    width: 84px;
+    height: 24px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 0 4px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text);
+    background: transparent;
+    outline: none;
+  }
+
+  .seat-name-input:hover {
+    background: var(--surface-subtle);
+  }
+
+  .seat-name-input:focus {
+    background: var(--surface);
+    border-color: var(--accent);
+  }
+
+  .seat-status-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .current-score-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .rank-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+  }
+
+  .rank-tag.r1 { background: #fef3c7; color: #92400e; }
+  .rank-tag.r2 { background: #e0f2fe; color: #075985; }
+  .rank-tag.r3 { background: #f1f5f9; color: #334155; }
+  .rank-tag.r4 { background: #fce7f3; color: #9d174d; }
+
+  .seat-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+
+  .riichi-btn {
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: all 0.12s;
+  }
+
+  .riichi-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #cbd5e1;
+  }
+
+  .riichi-btn.active {
+    background: #fff1f2;
+    border-color: #fda4af;
+    color: #be123c;
+  }
+
+  .riichi-btn.active .riichi-dot {
+    background: #e11d48;
+  }
+
+  /* Validation banner */
+  .validation-bar {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+  }
+
+  .validation-bar.ok {
+    background: var(--ok-soft);
+    border-color: #b7e4c7;
+    color: var(--ok);
+  }
+
+  .validation-bar.warn {
+    background: var(--warn-soft);
+    border-color: var(--warn-border);
+    color: var(--warn);
+  }
+
+  .validation-bar.error {
+    background: var(--bad-soft);
+    border-color: var(--bad-border);
+    color: var(--bad);
+  }
+
+  /* Collapsible advanced options */
+  details.advanced {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  details.advanced summary {
+    padding: 10px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  details.advanced summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.advanced[open] summary {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+
+  .advanced-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Results panel */
+  .results-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .tab-btn:hover {
+    background: var(--surface-subtle);
+    color: var(--text);
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Standings strip */
+  .standings-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 600px) {
+    .standings-strip {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .standing-tile {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    background: var(--surface-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .standing-tile.is-oya {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+  }
+
+  .standing-tile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .standing-tile-score {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .standing-tile-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Player Condition Cards */
+  .results-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .player-card {
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .player-card-head {
+    padding: 10px 14px;
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .player-head-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .goal-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+  }
+
+  .cond-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .cond-table tr {
+    border-bottom: 1px solid #eef1ef;
+  }
+
+  .cond-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .cond-table th {
+    width: 138px;
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    vertical-align: top;
+    white-space: nowrap;
+    background: #fafbfa;
+  }
+
+  .cond-table td {
+    padding: 8px 12px;
+    vertical-align: top;
+  }
+
+  @media (max-width: 560px) {
+    .cond-table th {
+      width: 104px;
+      padding: 7px 9px;
+      white-space: normal;
+    }
+    .cond-table td {
+      padding: 7px 9px;
+    }
+  }
+
+  .cond-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+    line-height: 1.55;
+  }
+
+  .cond-line + .cond-line {
+    margin-top: 3px;
+  }
+
+  .mode-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    flex-shrink: 0;
+  }
+
+  .mode-end {
+    background: var(--end-bg);
+    color: var(--end-text);
+  }
+
+  .mode-cont {
+    background: var(--cont-bg);
+    color: var(--cont-text);
+  }
+
+  .val-ok {
+    color: var(--ok);
+    font-weight: 800;
+  }
+
+  .val-no {
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .val-pts {
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .riichi-impact-box {
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    color: var(--warn);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .empty-state {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .app-footer {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 20px 24px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .app-footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .app-footer a:hover {
+    text-decoration: underline;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #18221e;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 100;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Mode Switcher & Visibility */
+  .hidden {
+    display: none !important;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .mode-btn:hover {
+    color: var(--text);
+  }
+
+  .mode-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mode-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--warn);
+    display: inline-block;
+  }
+
+  /* Exam Shell */
+  .exam-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 20px 36px;
+  }
+
+  .exam-hero {
+    text-align: center;
+    padding: 28px 24px 24px;
+  }
+
+  .exam-hero-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+
+  .exam-hero-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 600px;
+    margin: 0 auto 20px;
+  }
+
+  .exam-rules-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 22px;
+    text-align: left;
+  }
+
+  .exam-rule-tile {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+
+  .exam-rule-tile .tile-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .exam-rule-tile .tile-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .exam-rule-tile .tile-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  .exam-start-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .btn-lg {
+    padding: 11px 28px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 10px;
+  }
+
+  .seed-replay-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .seed-replay-row .input {
+    flex: 1;
+    min-width: 170px;
+  }
+
+  .exam-quick-bar {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* Exam Loading */
+  .exam-loading-box {
+    padding: 48px 24px;
+    text-align: center;
+  }
+
+  .exam-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    animation: examSpin 0.8s linear infinite;
+  }
+
+  @keyframes examSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Exam Running Header & Progress */
+  .exam-run-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .exam-progress-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .exam-step-label {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .diff-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+
+  .diff-simple {
+    background: var(--ok-soft);
+    color: var(--ok);
+    border-color: #b7e4c7;
+  }
+
+  .diff-hard {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-color: var(--warn-border);
+  }
+
+  .diff-devil {
+    background: var(--bad-soft);
+    color: var(--bad);
+    border-color: var(--bad-border);
+  }
+
+  .exam-timer-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .exam-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .exam-timer.warn {
+    background: var(--warn-soft);
+    border-color: var(--warn-border);
+    color: var(--warn);
+  }
+
+  .exam-timer.over {
+    background: var(--bad-soft);
+    border-color: var(--bad-border);
+    color: var(--bad);
+  }
+
+  .exam-progress-track {
+    width: 100%;
+    height: 6px;
+    background: var(--surface-hover);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .exam-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  /* Scenario Table */
+  .exam-meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .exam-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .exam-meta-pill strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .exam-meta-pill.pill-alert {
+    background: var(--bad-soft);
+    border-color: var(--bad-border);
+    color: var(--bad);
+    font-weight: 600;
+  }
+
+  .exam-meta-pill.pill-alert strong {
+    color: var(--bad);
+    font-weight: 800;
+  }
+
+  .exam-meta-pill.pill-alert .pill-sub {
+    color: var(--bad);
+    opacity: 0.85;
+  }
+
+  .exam-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .exam-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 520px;
+  }
+
+  .exam-table th,
+  .exam-table td {
+    padding: 9px 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .exam-table th:first-child,
+  .exam-table td:first-child {
+    text-align: left;
+  }
+
+  .exam-table thead th {
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .exam-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .exam-table tr.row-ask {
+    background: var(--accent-soft);
+  }
+
+  .exam-table tr.row-target {
+    background: var(--warn-soft);
+  }
+
+  .seat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+
+  .mini-wind {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .mini-wind.is-oya {
+    background: #fef3c7;
+    border-color: #eab308;
+    color: #92400e;
+  }
+
+  .role-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .role-ask {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .role-target {
+    background: var(--warn);
+    color: #fff;
+  }
+
+  .role-oya {
+    background: #fde68a;
+    color: #78350f;
+  }
+
+  /* High-fu Cheat Sheet */
+  .cheat-details {
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .cheat-details summary {
+    cursor: pointer;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--surface-subtle);
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cheat-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .cheat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .cheat-table th,
+  .cheat-table td {
+    padding: 7px 12px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .cheat-table th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    background: #fafbfa;
+  }
+
+  /* Question & Answer Box */
+  .exam-prompt {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 12px;
+    line-height: 1.45;
+  }
+
+  .exam-answer-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .exam-answer-input {
+    flex: 1;
+    min-width: 0;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .exam-answer-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .exam-answer-input:disabled {
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+  }
+
+  .exam-error-msg {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--bad);
+    font-weight: 600;
+  }
+
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .quick-chip {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+
+  .quick-chip:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .exam-format-hint {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Practice Instant Feedback */
+  .practice-feedback {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    font-size: 13px;
+  }
+
+  .practice-feedback.is-ok {
+    background: var(--ok-soft);
+    border-color: #b7e4c7;
+    color: #14532d;
+  }
+
+  .practice-feedback.is-bad {
+    background: var(--bad-soft);
+    border-color: var(--bad-border);
+    color: #881337;
+  }
+
+  .practice-feedback-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .practice-feedback-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Exam Results */
+  .result-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .result-score-big {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .result-score-num {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .result-score-num.low {
+    color: var(--bad);
+  }
+
+  .result-score-den {
+    font-size: 16px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .result-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .result-stat-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+
+  .result-stat-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .result-stat-val {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .result-stat-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .result-seed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+  }
+
+  .review-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    background: var(--surface);
+  }
+
+  .review-item.is-wrong {
+    border-left: 4px solid var(--bad);
+  }
+
+  .review-item.is-right {
+    border-left: 4px solid var(--ok);
+  }
+
+  .review-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .review-item-q {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .review-ans-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .review-ans-box {
+    background: var(--surface-subtle);
+    border-radius: 6px;
+    padding: 8px 10px;
+    word-break: break-word;
+  }
+
+  .review-ans-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+    font-weight: 600;
+  }
+
+  .review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .exam-variant-switch {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+    margin: 0 auto 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .exam-variant-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+
+  .exam-variant-btn:hover {
+    color: var(--text);
+  }
+
+  .exam-variant-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+
+  @media (max-width: 760px) {
+    .exam-shell {
+      padding: 12px 12px 28px;
+    }
+    .exam-rules-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .result-breakdown-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .review-ans-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .exam-answer-row {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">立</div>
+      <div>
+        <div class="brand-title">立直麻将终局条件计算器</div>
+        <div class="brand-sub">支持拖拽换座 · 实时计算自摸 / 荣和 / 防铳 / 被自摸 / 流局条件</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="mode-switch" role="tablist" aria-label="功能模式">
+        <button type="button" class="mode-btn active" id="modeCalcBtn" role="tab" aria-selected="true">条件计算器</button>
+        <button type="button" class="mode-btn" id="modeExamBtn" role="tab" aria-selected="false">
+          考试模式<span class="mode-dot hidden" id="examRunningDot" title="考试进行中"></span>
+        </button>
+      </div>
+      <div class="topbar-actions" id="calcHeaderActions">
+        <button type="button" class="btn btn-sm" id="btnLoadExample">载入 SK 示例</button>
+        <button type="button" class="btn btn-sm" id="btnResetHand">新半庄重置手牌</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnCopyText">复制结果文本</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell" id="calcView">
+  <!-- LEFT COLUMN: FAST INPUT -->
+  <section class="stack">
+    <!-- Rules & Round State -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">规则与场况</div>
+        <span class="badge badge-accent" id="depositRuleBadge">供托: 归一位</span>
+      </div>
+      <div class="card-body">
+        <div class="controls-grid">
+          <div class="col-span-2">
+            <label class="field-label" for="rulesetSelect">比赛规则集</label>
+            <select id="rulesetSelect" class="select"></select>
+            <div class="rule-badges" id="ruleBadges"></div>
+          </div>
+
+          <div>
+            <div class="label-row">
+              <label class="field-label" for="honbaInput">本场数 (Honba)</label>
+              <span class="honba-remind" id="honbaRemind">记得确认</span>
+            </div>
+            <div class="stepper">
+              <button type="button" id="honbaMinus" aria-label="本场减一">−</button>
+              <input id="honbaInput" type="text" inputmode="numeric" value="0" aria-label="本场数" />
+              <button type="button" id="honbaPlus" aria-label="本场加一">+</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="label-row">
+              <label class="field-label">场上供托 (自动计算)</label>
+              <span class="badge" style="font-size:10px;padding:0 5px;">自动</span>
+            </div>
+            <div class="auto-deposit-box" id="autoDepositBox">
+              <span class="auto-deposit-val" id="autoDepositVal">0</span>
+              <span class="auto-deposit-sub" id="autoDepositSub">+0 点</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">当前亲家座位</label>
+            <div class="seg-group" id="oyaGroup">
+              <button type="button" class="seg-btn" data-oya="0">东</button>
+              <button type="button" class="seg-btn" data-oya="1">南</button>
+              <button type="button" class="seg-btn" data-oya="2">西</button>
+              <button type="button" class="seg-btn" data-oya="3">北</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">目标顺位 (可多选)</label>
+            <div class="seg-group" id="goalGroup">
+              <button type="button" class="seg-btn goal-btn" data-goal="1">1位</button>
+              <button type="button" class="seg-btn goal-btn" data-goal="2">前2</button>
+              <button type="button" class="seg-btn goal-btn" data-goal="3">前3</button>
+              <button type="button" class="seg-btn goal-btn" data-goal="4">4位</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drag & Drop Seating / Score Board -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">坐次与分数（拖拽左侧手柄换座）</div>
+        <button type="button" class="btn btn-sm btn-ghost" id="btnRotateSeats" title="顺时针轮换起始分坐次">↻ 轮换一格</button>
+      </div>
+      <div class="card-body">
+        <div class="swap-toolbar">
+          <span>点风牌可设为亲家</span>
+          <label class="toggle-pill" title="关闭后拖拽会连同手牌点数与立直状态一起交换">
+            <input type="checkbox" id="swapStartOnly" checked />
+            <span>拖拽仅换起始分与玩家</span>
+          </label>
+        </div>
+
+        <div class="seat-list" id="seatList"></div>
+
+        <div class="validation-bar" id="validationBar"></div>
+      </div>
+    </div>
+
+    <!-- Optional Tournament Fields -->
+    <details class="advanced">
+      <summary>
+        <span>进阶选项（场外选手分数 / 自定义同分顺序）</span>
+        <span style="font-size:11px; color:var(--text-muted)">展开</span>
+      </summary>
+      <div class="advanced-body">
+        <div>
+          <label class="field-label" for="otherPtsInput">场外选手累计分（用逗号分隔，例如 12.5, -30.0）</label>
+          <input id="otherPtsInput" class="input tabular" type="text" placeholder="留空表示仅计算桌上四家" />
+        </div>
+        <div>
+          <label class="field-label" for="tiebreakerInput">自定义 Tiebreaker（用逗号分隔，数值越小排名越靠前）</label>
+          <input id="tiebreakerInput" class="input tabular" type="text" placeholder="留空自动按起始累计分先行有利生成" />
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- RIGHT COLUMN: LIVE RESULTS -->
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">条件计算结果</div>
+      <div class="results-tabs" id="playerFilterTabs">
+        <button type="button" class="tab-btn active" data-filter="all">全部四家</button>
+        <button type="button" class="tab-btn" data-filter="0">东家</button>
+        <button type="button" class="tab-btn" data-filter="1">南家</button>
+        <button type="button" class="tab-btn" data-filter="2">西家</button>
+        <button type="button" class="tab-btn" data-filter="3">北家</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="standings-strip" id="standingsStrip"></div>
+      <div class="results-grid" id="resultsContainer"></div>
+    </div>
+  </section>
+</main>
+
+
+<main class="exam-shell hidden" id="examView">
+  <!-- Start Panel -->
+  <section class="card" id="examStartPanel">
+    <div class="exam-hero">
+      <h1 class="exam-hero-title">立直麻将终局条件 · 考试模式</h1>
+      <div class="exam-variant-switch" id="examVariantSwitch" role="tablist" aria-label="出题模式">
+        <button type="button" class="exam-variant-btn active" data-variant="standard" role="tab" aria-selected="true">通用练习 (全规则)</button>
+        <button type="button" class="exam-variant-btn" data-variant="saikouisen" role="tab" aria-selected="false">最高位战限定 (SK · ≤50符)</button>
+      </div>
+      <p class="exam-hero-desc" id="examHeroDesc">随机抽取规则集（不含 CUS）与终局局面，共 6 题打乱顺序。全部作答完成后统一评分并支持种子复盘。</p>
+
+      <div class="exam-rules-grid">
+        <div class="exam-rule-tile">
+          <div class="tile-label">普通题</div>
+          <div class="tile-val tabular">3 题</div>
+          <div class="tile-sub">每题 10 分 · 共 30 分</div>
+        </div>
+        <div class="exam-rule-tile">
+          <div class="tile-label">困难题</div>
+          <div class="tile-val tabular">2 题</div>
+          <div class="tile-sub">≥1 个「或」· 共 40 分</div>
+        </div>
+        <div class="exam-rule-tile">
+          <div class="tile-label">魔鬼题</div>
+          <div class="tile-val tabular">1 题</div>
+          <div class="tile-sub">≥2 个「或」· 共 30 分</div>
+        </div>
+        <div class="exam-rule-tile">
+          <div class="tile-label">限时与罚分</div>
+          <div class="tile-val tabular">30 分钟</div>
+          <div class="tile-sub">超时每 15 秒扣 1 分</div>
+        </div>
+      </div>
+
+      <div class="exam-start-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="btnStartExam">开始新考试</button>
+        <div class="seed-replay-row">
+          <input id="examSeedInput" class="input tabular" type="text" inputmode="numeric" placeholder="输入数字种子以复盘同一份试卷" aria-label="考试种子" />
+          <button type="button" class="btn" id="btnReplayExam">种子复盘</button>
+        </div>
+      </div>
+
+      <div class="exam-quick-bar">
+        <span>或单题热身（即时判分，不计入考试）：</span>
+        <button type="button" class="btn btn-sm" id="btnPracticeSimple">普通题</button>
+        <button type="button" class="btn btn-sm" id="btnPracticeHard">困难题</button>
+        <button type="button" class="btn btn-sm" id="btnPracticeDevil">魔鬼题</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading Panel -->
+  <section class="card hidden" id="examLoadingPanel">
+    <div class="exam-loading-box">
+      <div class="exam-spinner"></div>
+      <div style="font-size:15px; font-weight:700;" id="examLoadingTitle">正在生成考卷…</div>
+      <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;" id="examLoadingSub">正在筛选符合难度的终局局面</div>
+    </div>
+  </section>
+
+  <!-- Running Panel -->
+  <section class="hidden" id="examRunPanel">
+    <div class="exam-run-top">
+      <div class="exam-progress-meta">
+        <span class="exam-step-label tabular" id="examStepLabel">第 1 / 6 题</span>
+        <span class="diff-badge diff-simple" id="examDiffBadge">普通 · 10 分</span>
+        <span class="badge tabular" id="examSeedBadge">种子: —</span>
+      </div>
+      <div class="exam-timer-box">
+        <span class="exam-timer tabular" id="examTimerText">剩余 30:00</span>
+        <button type="button" class="btn btn-sm btn-ghost" id="btnQuitExam">退出考试</button>
+        <button type="button" class="btn btn-sm btn-warn hidden" id="btnConfirmQuitExam">确认退出</button>
+      </div>
+    </div>
+
+    <div class="exam-progress-track" id="examProgressTrack">
+      <div class="exam-progress-fill" id="examProgressFill" style="width:0%"></div>
+    </div>
+
+    <div class="stack">
+      <!-- Scenario Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="examRuleTitle">对局场景</div>
+          <span class="badge badge-accent" id="examDepositRuleBadge">供托: 归一位</span>
+        </div>
+        <div class="card-body">
+          <div class="exam-meta-pills" id="examMetaPills"></div>
+          <div class="exam-table-wrap">
+            <table class="exam-table">
+              <thead>
+                <tr>
+                  <th>座位</th>
+                  <th>起始累计分</th>
+                  <th>手牌点数</th>
+                  <th>相对点差</th>
+                  <th>当前总分</th>
+                  <th>顺位</th>
+                </tr>
+              </thead>
+              <tbody id="examSeatTableBody"></tbody>
+            </table>
+          </div>
+
+          <details class="cheat-details" id="examCheatDetails" open>
+            <summary>
+              <span id="examCheatTitle">高符数点数速查表 (70 / 90 / 110 符)</span>
+              <span style="font-size:11px; color:var(--text-muted)">点击折叠 / 展开</span>
+            </summary>
+            <table class="cheat-table">
+              <thead>
+                <tr>
+                  <th>符数</th>
+                  <th>1番</th>
+                  <th>2番</th>
+                </tr>
+              </thead>
+              <tbody id="examCheatBody"></tbody>
+            </table>
+          </details>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">作答区</div>
+          <span style="font-size:12px; color:var(--text-muted)" id="examAnswerTypeHint">按 Enter 提交</span>
+        </div>
+        <div class="card-body">
+          <p class="exam-prompt" id="examQuestionPrompt">—</p>
+          <div class="exam-answer-row">
+            <input id="examAnswerInput" class="exam-answer-input tabular" type="text" autocomplete="off" spellcheck="false" placeholder="请输入条件答案…" aria-label="你的答案" />
+            <button type="button" class="btn btn-primary btn-lg" id="btnSubmitExamAnswer" style="padding:10px 22px; font-size:14px;">提交本题</button>
+          </div>
+          <div class="exam-error-msg hidden" id="examAnswerError">输入不能为空，请重新输入。</div>
+
+          <div class="quick-chips" id="examQuickChips">
+            <button type="button" class="quick-chip" data-insert="o">o (全部可以)</button>
+            <button type="button" class="quick-chip" data-insert="x">x (不可)</button>
+            <button type="button" class="quick-chip" data-insert=">=">&gt;=</button>
+            <button type="button" class="quick-chip" data-insert="<=">&lt;=</button>
+            <button type="button" class="quick-chip" data-insert=" ~ ">~ (区间)</button>
+            <button type="button" class="quick-chip" data-insert=" 或 ">或</button>
+            <button type="button" class="quick-chip" data-insert="/">/</button>
+          </div>
+
+          <div class="exam-format-hint" id="examFormatHint">
+            格式提示：全部可以填 <code>o</code> 或 <code>〇</code>，不可填 <code>x</code> 或 <code>✕</code>；不连续条件用 <code>,</code>、<code>;</code>、<code>或</code> 或 <code>or</code> 分隔；闭区间用 <code>~</code>（如 <code>2000~3900, &gt;=12000</code>）；子家自摸写 <code>300/500</code> 或 <code>(300,500)</code>；亲家自摸写 <code>&gt;=1000</code> 或 <code>&gt;=1000 all</code>。
+          </div>
+
+          <div class="practice-feedback hidden" id="practiceFeedback">
+            <div class="practice-feedback-title" id="practiceFeedbackTitle"></div>
+            <div id="practiceFeedbackBody"></div>
+            <div class="practice-feedback-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btnPracticeNext">再来一题</button>
+              <button type="button" class="btn btn-sm" id="btnPracticeBack">返回考试首页</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Result Panel -->
+  <section class="hidden" id="examResultPanel">
+    <div class="stack">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">考试结果报告</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btnResultBackHome">返回考试首页</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnResultNewExam">再考一次</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="result-hero">
+            <div>
+              <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:4px;">最终总分</div>
+              <div class="result-score-big tabular">
+                <span class="result-score-num" id="resFinalScore">0</span>
+                <span class="result-score-den">/ 100</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:var(--text-secondary);">
+              <div>基础得分：<strong class="tabular" id="resBaseScore" style="color:var(--text);">0 / 100</strong></div>
+              <div>总用时：<strong class="tabular" id="resTotalTime" style="color:var(--text);">0 分 0 秒</strong></div>
+              <div id="resPenaltyWrap" class="hidden">超时扣分：<strong class="tabular" id="resPenalty" style="color:var(--bad);">-0 分</strong></div>
+            </div>
+          </div>
+
+          <div class="result-breakdown-grid">
+            <div class="result-stat-card">
+              <div class="result-stat-label">普通题 (3题)</div>
+              <div class="result-stat-val tabular" id="resSimpleCount">0 / 3</div>
+              <div class="result-stat-sub tabular" id="resSimpleScore">得分 0 / 30</div>
+            </div>
+            <div class="result-stat-card">
+              <div class="result-stat-label">困难题 (2题)</div>
+              <div class="result-stat-val tabular" id="resHardCount">0 / 2</div>
+              <div class="result-stat-sub tabular" id="resHardScore">得分 0 / 40</div>
+            </div>
+            <div class="result-stat-card">
+              <div class="result-stat-label">魔鬼题 (1题)</div>
+              <div class="result-stat-val tabular" id="resDevilCount">0 / 1</div>
+              <div class="result-stat-sub tabular" id="resDevilScore">得分 0 / 30</div>
+            </div>
+          </div>
+
+          <div class="result-seed-bar">
+            <span>本次考试种子：<strong class="tabular" id="resSeedVal">—</strong></span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btnCopyExamSeed">复制种子</button>
+              <button type="button" class="btn btn-sm" id="btnReplayThisSeed">用此种子重考</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="resReviewTitle">题目复盘</div>
+          <div class="results-tabs" id="resReviewTabs">
+            <button type="button" class="tab-btn active" data-review="wrong">仅看错题</button>
+            <button type="button" class="tab-btn" data-review="all">查看全部 6 题</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="review-list" id="resReviewList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  作者：<a href="https://github.com/Maebara-K7/mahjong-tournament-calculator" target="_blank" rel="noopener noreferrer">Maebara-K7</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ==========================================================
+  // 1. Rulesets (exact match with rulesets.py)
+  // ==========================================================
+  const RULES = {
+    ML: {
+      name: "M-League 规则",
+      placement_pts: [45, 5, -15, -35],
+      starting_pts: 25000,
+      kiriage_mangan: true,
+      allow_double_yakuman: false,
+      allow_composite_yakuman: true,
+      tie_resolution: "split_points",
+      has_west_round: false,
+      continue_on_negative_score: true,
+      dealer_continuation_in_1st: true,
+      deposit_final_draw_recipient: "first_place"
+    },
+    TH: {
+      name: "天凤比赛场 规则",
+      placement_pts: [50, 20, 0, -70],
+      starting_pts: 25000,
+      kiriage_mangan: false,
+      allow_double_yakuman: false,
+      allow_composite_yakuman: true,
+      tie_resolution: "seating",
+      has_west_round: true,
+      west_round_entry_threshold: 30000,
+      continue_on_negative_score: false,
+      dealer_continuation_in_1st: false,
+      deposit_final_draw_recipient: "first_place"
+    },
+    JT: {
+      name: "雀魂比赛场 规则",
+      placement_pts: [15, 5, -5, -15],
+      starting_pts: 25000,
+      kiriage_mangan: false,
+      allow_double_yakuman: true,
+      allow_composite_yakuman: true,
+      tie_resolution: "seating",
+      has_west_round: true,
+      west_round_entry_threshold: 30000,
+      continue_on_negative_score: false,
+      dealer_continuation_in_1st: false,
+      deposit_final_draw_recipient: "first_place"
+    },
+    SK: {
+      name: "最高位战 规则",
+      placement_pts: [30, 10, -10, -30],
+      starting_pts: 30000,
+      kiriage_mangan: true,
+      allow_double_yakuman: false,
+      allow_composite_yakuman: true,
+      tie_resolution: "split_points",
+      has_west_round: false,
+      continue_on_negative_score: true,
+      dealer_continuation_in_1st: true,
+      deposit_final_draw_recipient: "unclaimed"
+    },
+    CUS: {
+      name: "雀魂比赛场 规则 (CUS · 禁双倍役满)",
+      placement_pts: [30, 10, -10, -30],
+      starting_pts: 25000,
+      kiriage_mangan: false,
+      allow_double_yakuman: false,
+      allow_composite_yakuman: true,
+      tie_resolution: "seating",
+      has_west_round: true,
+      west_round_entry_threshold: 30000,
+      continue_on_negative_score: false,
+      dealer_continuation_in_1st: false,
+      deposit_final_draw_recipient: "first_place"
+    },
+    CUS2: {
+      name: "雀魂比赛场 规则 (CUS2 · 允双倍役满)",
+      placement_pts: [30, 10, -10, -30],
+      starting_pts: 25000,
+      kiriage_mangan: false,
+      allow_double_yakuman: true,
+      allow_composite_yakuman: true,
+      tie_resolution: "seating",
+      has_west_round: true,
+      west_round_entry_threshold: 30000,
+      continue_on_negative_score: false,
+      dealer_continuation_in_1st: false,
+      deposit_final_draw_recipient: "first_place"
+    }
+  };
+
+  const WINDS = ["东", "南", "西", "北"];
+
+  // ==========================================================
+  // 2. Core Math & Logic (faithful port of cond_lib.py + calculation.py,
+  //    including the deposit_final_draw_recipient forwarding fix)
+  // ==========================================================
+  function ceilToHundred(n) {
+    return Math.ceil(n / 100) * 100;
+  }
+
+  function ptKey(p) {
+    return Array.isArray(p) ? `${p[0]}/${p[1]}` : String(p);
+  }
+
+  function ptDisplay(p) {
+    return Array.isArray(p) ? `${p[0]}/${p[1]}` : String(p);
+  }
+
+  function generateAllPossiblePoints(kiriageMangan = true, allowDoubleYakuman = false, allowCompositeYakuman = true, fuLimit = null) {
+    const fan = [1, 2, 3, 4];
+    let fuTsumo = [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110];
+    if (fuLimit !== null) fuTsumo = fuTsumo.filter(f => f <= fuLimit);
+    const excTsumo = new Set(["1,20", "1,25", "1,110", "2,25"]);
+    if (kiriageMangan) {
+      excTsumo.add("3,60");
+      excTsumo.add("4,30");
+    }
+
+    const oyaTsumoSet = new Set();
+    const koTsumoMap = new Map();
+
+    for (const i of fan) {
+      for (const j of fuTsumo) {
+        if (excTsumo.has(`${i},${j}`)) continue;
+        let oyaPts = 2 * j * Math.pow(2, i + 2);
+        if (oyaPts >= 4000) break;
+        oyaPts = ceilToHundred(oyaPts);
+        oyaTsumoSet.add(oyaPts);
+
+        const koX = ceilToHundred(j * Math.pow(2, i + 2));
+        const koY = ceilToHundred(2 * j * Math.pow(2, i + 2));
+        koTsumoMap.set(`${koX}/${koY}`, [koX, koY]);
+      }
+    }
+
+    const oyaTsumo = Array.from(oyaTsumoSet).sort((a, b) => a - b);
+    const koTsumo = Array.from(koTsumoMap.values()).sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    oyaTsumo.push(4000, 6000, 8000, 12000);
+    koTsumo.push([2000, 4000], [3000, 6000], [4000, 8000], [6000, 12000]);
+
+    let fuRon = [25, 30, 40, 50, 60, 70, 80, 90, 100, 110];
+    if (fuLimit !== null) fuRon = fuRon.filter(f => f <= fuLimit);
+    const excRon = new Set(["1,25"]);
+    if (kiriageMangan) {
+      excRon.add("3,60");
+      excRon.add("4,30");
+    }
+
+    const oyaRonSet = new Set();
+    const koRonSet = new Set();
+
+    for (const i of fan) {
+      for (const j of fuRon) {
+        if (excRon.has(`${i},${j}`)) continue;
+        let oyaPts = 6 * j * Math.pow(2, i + 2);
+        if (oyaPts >= 12000) break;
+        oyaPts = ceilToHundred(oyaPts);
+        oyaRonSet.add(oyaPts);
+
+        const koPts = ceilToHundred(4 * j * Math.pow(2, i + 2));
+        koRonSet.add(koPts);
+      }
+    }
+
+    const oyaRon = Array.from(oyaRonSet).sort((a, b) => a - b);
+    const koRon = Array.from(koRonSet).sort((a, b) => a - b);
+    oyaRon.push(12000, 18000, 24000, 36000);
+    koRon.push(8000, 12000, 16000, 24000);
+
+    let maxYakumanMultiple = 1;
+    if (allowDoubleYakuman && allowCompositeYakuman) maxYakumanMultiple = 6;
+    else if (allowDoubleYakuman) maxYakumanMultiple = 2;
+    else if (allowCompositeYakuman) maxYakumanMultiple = 4;
+
+    for (let m = 1; m <= maxYakumanMultiple; m++) {
+      oyaTsumo.push(16000 * m);
+      koTsumo.push([8000 * m, 16000 * m]);
+      oyaRon.push(48000 * m);
+      koRon.push(32000 * m);
+    }
+
+    return { oyaTsumo, koTsumo, oyaRon, koRon };
+  }
+
+  function gamePts(ptsInHand, placementPts, starting = 25000, tieResolution = "split_points", depositFinalDrawRecipient = "first_place") {
+    const playerPointsSorted = ptsInHand
+      .map((pts, idx) => ({ idx, pts }))
+      .sort((a, b) => (b.pts - a.pts) || (a.idx - b.idx));
+
+    const rankPoints = [0, 0, 0, 0];
+
+    if (tieResolution === "seating") {
+      for (let i = 0; i < 4; i++) {
+        rankPoints[playerPointsSorted[i].idx] = placementPts[i];
+      }
+    } else {
+      const groups = [];
+      let currentGroup = [playerPointsSorted[0]];
+      for (let i = 1; i < playerPointsSorted.length; i++) {
+        if (playerPointsSorted[i].pts === playerPointsSorted[i - 1].pts) {
+          currentGroup.push(playerPointsSorted[i]);
+        } else {
+          groups.push(currentGroup);
+          currentGroup = [playerPointsSorted[i]];
+        }
+      }
+      groups.push(currentGroup);
+
+      let rankIndex = 0;
+      for (const group of groups) {
+        const groupSize = group.length;
+        let totalPoints = 0;
+        for (let k = rankIndex; k < rankIndex + groupSize; k++) totalPoints += placementPts[k];
+        const basePoint = Math.trunc((totalPoints / groupSize) * 10) / 10;
+        const remainder = Math.trunc(Math.round((totalPoints - basePoint * groupSize) * 10));
+        group.forEach((item, idx) => {
+          const addPoint = idx === 0 ? remainder * 0.1 : 0;
+          rankPoints[item.idx] = basePoint + addPoint;
+        });
+        rankIndex += groupSize;
+      }
+    }
+
+    for (let i = 0; i < 4; i++) {
+      rankPoints[i] += (ptsInHand[i] - starting) / 1000;
+    }
+
+    const totalHand = ptsInHand.reduce((a, b) => a + b, 0);
+    const deposit = Math.floor((4 * starting - totalHand) / 1000);
+    const depositDist = [0, 0, 0, 0];
+
+    if (deposit > 0 && depositFinalDrawRecipient === "first_place") {
+      const maxPts = Math.max(...ptsInHand);
+      const firstPlayers = [];
+      for (let i = 0; i < 4; i++) {
+        if (ptsInHand[i] === maxPts) firstPlayers.push(i);
+      }
+      if (firstPlayers.length === 1) {
+        depositDist[firstPlayers[0]] = deposit;
+      } else if (firstPlayers.length === 3) {
+        const dist = [0.4, 0.3, 0.3];
+        firstPlayers.forEach((p, idx) => {
+          depositDist[p] = deposit * dist[idx];
+        });
+      } else {
+        const share = deposit / firstPlayers.length;
+        firstPlayers.forEach(p => { depositDist[p] = share; });
+      }
+    }
+
+    return rankPoints.map((v, i) => Math.round((v + depositDist[i]) * 10) / 10);
+  }
+
+  function finalRanking(pts, tiebreaker) {
+    const rounded = pts.map(p => Math.round(p * 10) / 10);
+    const data = rounded.map((score, idx) => ({ idx, score, tb: tiebreaker[idx] }));
+    data.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.tb - b.tb;
+    });
+    const ranks = new Array(pts.length).fill(0);
+    data.forEach((item, rankIdx) => {
+      ranks[item.idx] = rankIdx + 1;
+    });
+    return ranks;
+  }
+
+  function checkContinuation(ptsInHand, ruleset, oya, oyaWins = false, oyaTenpaiInDraw = false) {
+    if (ruleset.continue_on_negative_score === false) {
+      if (ptsInHand.some(p => p < 0)) return false;
+    }
+    if (ruleset.has_west_round) {
+      const threshold = ruleset.west_round_entry_threshold ?? 30000;
+      if (ptsInHand.every(p => p < threshold)) return true;
+    }
+    if (ruleset.dealer_continuation_in_1st === false) {
+      const sorted = ptsInHand
+        .map((pts, idx) => ({ idx, pts }))
+        .sort((a, b) => (b.pts - a.pts) || (a.idx - b.idx));
+      const isOyaSoleFirst = sorted.length > 1 && sorted[0].idx === oya && sorted[1].pts < sorted[0].pts;
+      if (isOyaSoleFirst) return false;
+    }
+    if (oyaWins || oyaTenpaiInDraw) return true;
+    return false;
+  }
+
+  function listAllPossibleTenpaiCases(riichiStatus) {
+    const options = riichiStatus.map(r => (r === 1 ? [1] : [0, 1]));
+    const cases = [];
+    for (const a of options[0]) {
+      for (const b of options[1]) {
+        for (const c of options[2]) {
+          for (const d of options[3]) {
+            cases.push([a, b, c, d]);
+          }
+        }
+      }
+    }
+    return cases;
+  }
+
+  function caseKey(c) {
+    return c.join(",");
+  }
+
+  function calculateTsumoConditions(player, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goalPlacement, tiebreaker, ruleset, allWinPts) {
+    const winsEnd = new Set();
+    const winsCont = new Set();
+    const isOya = player === oya;
+    const riichiSum = riichiStatus.reduce((a, b) => a + b, 0);
+    const depositRecipient = ruleset.deposit_final_draw_recipient || "first_place";
+
+    for (const winPts of allWinPts) {
+      const ptsCopy = ptsInHand.slice();
+      if (isOya) {
+        const x = winPts;
+        for (let k = 0; k < 4; k++) {
+          if (k === player) ptsCopy[k] += 3 * x + 300 * honba + 1000 * (deposit + riichiSum);
+          else ptsCopy[k] -= x + 100 * honba;
+        }
+      } else {
+        const [x, y] = winPts;
+        for (let k = 0; k < 4; k++) {
+          if (k === player) ptsCopy[k] += 2 * x + y + 300 * honba + 1000 * (deposit + riichiSum);
+          else if (k !== oya) ptsCopy[k] -= x + 100 * honba;
+          else ptsCopy[k] -= y + 100 * honba;
+        }
+      }
+
+      const game = gamePts(ptsCopy, ruleset.placement_pts, ruleset.starting_pts, ruleset.tie_resolution || "split_points", depositRecipient);
+      const end = allPts.map((v, i) => (i < 4 ? v + game[i] : v));
+      const rank = finalRanking(end, tiebreaker);
+
+      if (rank[player] <= goalPlacement) {
+        const cont = checkContinuation(ptsCopy, ruleset, oya, player === oya, false);
+        if (cont) winsCont.add(ptKey(winPts));
+        else winsEnd.add(ptKey(winPts));
+      }
+    }
+
+    const filterFromMin = (set) => {
+      const minIdx = allWinPts.findIndex(p => set.has(ptKey(p)));
+      if (minIdx === -1) return [];
+      return allWinPts.slice(minIdx).filter(p => set.has(ptKey(p)));
+    };
+
+    return {
+      end: filterFromMin(winsEnd),
+      cont: filterFromMin(winsCont)
+    };
+  }
+
+  function calculateRonConditions(player, targetPlayer, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goalPlacement, tiebreaker, ruleset, allWinPts) {
+    const winsEnd = new Set();
+    const winsCont = new Set();
+    const riichiSum = riichiStatus.reduce((a, b) => a + b, 0);
+    const depositRecipient = ruleset.deposit_final_draw_recipient || "first_place";
+
+    for (const winPts of allWinPts) {
+      const ptsCopy = ptsInHand.slice();
+      ptsCopy[player] += winPts + 300 * honba + 1000 * (deposit + riichiSum);
+      ptsCopy[targetPlayer] -= winPts + 300 * honba;
+
+      const game = gamePts(ptsCopy, ruleset.placement_pts, ruleset.starting_pts, ruleset.tie_resolution || "split_points", depositRecipient);
+      const end = allPts.map((v, i) => (i < 4 ? v + game[i] : v));
+      const rank = finalRanking(end, tiebreaker);
+
+      if (rank[player] <= goalPlacement) {
+        const cont = checkContinuation(ptsCopy, ruleset, oya, player === oya, false);
+        if (cont) winsCont.add(ptKey(winPts));
+        else winsEnd.add(ptKey(winPts));
+      }
+    }
+
+    const filterFromMin = (set) => {
+      const minIdx = allWinPts.findIndex(p => set.has(ptKey(p)));
+      if (minIdx === -1) return [];
+      return allWinPts.slice(minIdx).filter(p => set.has(ptKey(p)));
+    };
+
+    return {
+      end: filterFromMin(winsEnd),
+      cont: filterFromMin(winsCont)
+    };
+  }
+
+  function calculatePassiveRonConditions(player, dealer, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goalPlacement, tiebreaker, ruleset, allLosePts) {
+    let maxIdx = -1;
+    const okSet = new Set();
+    const riichiSum = riichiStatus.reduce((a, b) => a + b, 0);
+    const depositRecipient = ruleset.deposit_final_draw_recipient || "first_place";
+
+    for (let i = allLosePts.length - 1; i >= 0; i--) {
+      const losePts = allLosePts[i];
+      const ptsCopy = ptsInHand.slice();
+      ptsCopy[dealer] += losePts + 300 * honba + 1000 * (deposit + riichiSum);
+      ptsCopy[player] -= losePts + 300 * honba;
+
+      const game = gamePts(ptsCopy, ruleset.placement_pts, ruleset.starting_pts, ruleset.tie_resolution || "split_points", depositRecipient);
+      const end = allPts.map((v, idx) => (idx < 4 ? v + game[idx] : v));
+      const rank = finalRanking(end, tiebreaker);
+
+      if (rank[player] <= goalPlacement) {
+        if (maxIdx === -1) maxIdx = i;
+        okSet.add(ptKey(losePts));
+      }
+    }
+
+    if (maxIdx === -1) return [];
+    return allLosePts.slice(0, maxIdx + 1).filter(p => okSet.has(ptKey(p)));
+  }
+
+  function calculatePassiveTsumoConditions(player, dealer, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goalPlacement, tiebreaker, ruleset, allLosePts) {
+    let maxIdx = -1;
+    const okSet = new Set();
+    const isDealerOya = dealer === oya;
+    const riichiSum = riichiStatus.reduce((a, b) => a + b, 0);
+    const depositRecipient = ruleset.deposit_final_draw_recipient || "first_place";
+
+    for (let i = allLosePts.length - 1; i >= 0; i--) {
+      const losePts = allLosePts[i];
+      const ptsCopy = ptsInHand.slice();
+      if (isDealerOya) {
+        const x = losePts;
+        for (let k = 0; k < 4; k++) {
+          if (k === dealer) ptsCopy[k] += 3 * x + 300 * honba + 1000 * (deposit + riichiSum);
+          else ptsCopy[k] -= x + 100 * honba;
+        }
+      } else {
+        const [x, y] = losePts;
+        for (let k = 0; k < 4; k++) {
+          if (k === dealer) ptsCopy[k] += 2 * x + y + 300 * honba + 1000 * (deposit + riichiSum);
+          else if (k !== oya) ptsCopy[k] -= x + 100 * honba;
+          else ptsCopy[k] -= y + 100 * honba;
+        }
+      }
+
+      const game = gamePts(ptsCopy, ruleset.placement_pts, ruleset.starting_pts, ruleset.tie_resolution || "split_points", depositRecipient);
+      const end = allPts.map((v, idx) => (idx < 4 ? v + game[idx] : v));
+      const rank = finalRanking(end, tiebreaker);
+
+      if (rank[player] <= goalPlacement) {
+        if (maxIdx === -1) maxIdx = i;
+        okSet.add(ptKey(losePts));
+      }
+    }
+
+    if (maxIdx === -1) return [];
+    return allLosePts.slice(0, maxIdx + 1).filter(p => okSet.has(ptKey(p)));
+  }
+
+  function calculateDrawConditions(player, oya, riichiStatus, ptsInHand, honba, allPts, goalPlacement, tiebreaker, ruleset) {
+    const results = {
+      tenpai_ok_end: [], noten_ok_end: [], all_cases_end: [],
+      tenpai_ok_continue: [], noten_ok_continue: [], all_cases_continue: []
+    };
+    const allPossibleCases = listAllPossibleTenpaiCases(riichiStatus);
+    const depositRecipient = ruleset.deposit_final_draw_recipient || "first_place";
+
+    for (const c of allPossibleCases) {
+      const ptsCopy = ptsInHand.slice();
+      const tenpaiPlayers = [];
+      const notenPlayers = [];
+      for (let i = 0; i < 4; i++) {
+        if (c[i] === 1) tenpaiPlayers.push(i);
+        else notenPlayers.push(i);
+      }
+
+      if (tenpaiPlayers.length > 0 && tenpaiPlayers.length < 4) {
+        const payment = Math.floor(3000 / notenPlayers.length);
+        const receipt = Math.floor(3000 / tenpaiPlayers.length);
+        for (const p of tenpaiPlayers) ptsCopy[p] += receipt;
+        for (const p of notenPlayers) ptsCopy[p] -= payment;
+      }
+
+      const isOyaTenpai = c[oya] === 1;
+      const cont = checkContinuation(ptsCopy, ruleset, oya, false, isOyaTenpai);
+
+      if (cont) results.all_cases_continue.push(c);
+      else results.all_cases_end.push(c);
+
+      // Fixed: forward deposit_final_draw_recipient from ruleset!
+      const game = gamePts(ptsCopy, ruleset.placement_pts, ruleset.starting_pts, ruleset.tie_resolution || "split_points", depositRecipient);
+      const end = allPts.map((v, i) => (i < 4 ? v + game[i] : v));
+      const rank = finalRanking(end, tiebreaker);
+
+      if (rank[player] <= goalPlacement) {
+        if (cont) {
+          if (c[player] === 1) results.tenpai_ok_continue.push(c);
+          else results.noten_ok_continue.push(c);
+        } else {
+          if (c[player] === 1) results.tenpai_ok_end.push(c);
+          else results.noten_ok_end.push(c);
+        }
+      }
+    }
+
+    return results;
+  }
+
+  function formatAsIntervals(okPts, allPts) {
+    if (!okPts || okPts.length === 0) return "✕";
+    if (okPts.length === allPts.length) return "〇";
+
+    const ptToIdx = new Map();
+    allPts.forEach((p, i) => ptToIdx.set(ptKey(p), i));
+
+    const intervals = [];
+    let i = 0;
+    while (i < okPts.length) {
+      const startPt = okPts[i];
+      let j = i;
+      while (j + 1 < okPts.length) {
+        const curIdx = ptToIdx.get(ptKey(okPts[j]));
+        const nextIdx = ptToIdx.get(ptKey(okPts[j + 1]));
+        if (curIdx !== undefined && nextIdx !== undefined && nextIdx === curIdx + 1) j++;
+        else break;
+      }
+      const endPt = okPts[j];
+      const isFirst = ptKey(startPt) === ptKey(allPts[0]);
+      const isLast = ptKey(endPt) === ptKey(allPts[allPts.length - 1]);
+
+      if (isFirst && ptKey(startPt) !== ptKey(endPt)) {
+        intervals.push(`<= ${ptDisplay(endPt)}`);
+      } else if (isLast && ptKey(startPt) !== ptKey(endPt)) {
+        intervals.push(`>= ${ptDisplay(startPt)}`);
+      } else if (ptKey(startPt) === ptKey(endPt)) {
+        intervals.push(ptDisplay(startPt));
+      } else {
+        intervals.push(`${ptDisplay(startPt)} ~ ${ptDisplay(endPt)}`);
+      }
+      i = j + 1;
+    }
+
+    return intervals.join(" 或 ");
+  }
+
+  function formatTenpaiCondition(cases, allPossibleCases, currentPlayerIdx, isTenpai, labelFn, isExclusionCheck = false) {
+    const selfStr = isTenpai ? "听牌" : "没听";
+    const selfVal = isTenpai ? 1 : 0;
+
+    if (!cases || cases.length === 0) return `${selfStr}: ✕`;
+
+    const casesSet = new Set(cases.map(caseKey));
+    const relevantPossible = allPossibleCases.filter(c => c[currentPlayerIdx] === selfVal);
+    const relevantSet = new Set(relevantPossible.map(caseKey));
+
+    if (casesSet.size === relevantSet.size && [...casesSet].every(k => relevantSet.has(k))) {
+      return `${selfStr}: 〇`;
+    }
+
+    const otherIndices = [0, 1, 2, 3].filter(i => i !== currentPlayerIdx);
+    const mustTenpai = new Set(otherIndices.filter(i => cases[0][i] === 1));
+    const mustNoten = new Set(otherIndices.filter(i => cases[0][i] === 0));
+
+    for (let idx = 1; idx < cases.length; idx++) {
+      const c = cases[idx];
+      for (const p of [...mustTenpai]) if (c[p] !== 1) mustTenpai.delete(p);
+      for (const p of [...mustNoten]) if (c[p] !== 0) mustNoten.delete(p);
+    }
+
+    const mtList = [...mustTenpai].sort((a, b) => a - b);
+    const mnList = [...mustNoten].sort((a, b) => a - b);
+
+    const descParts = [];
+    if (mtList.length > 0) descParts.push(`${mtList.map(labelFn).join("、")}听牌`);
+    if (mnList.length > 0) descParts.push(`${mnList.map(labelFn).join("、")}没听`);
+
+    if (descParts.length > 0) {
+      const freePlayers = otherIndices.filter(i => !mustTenpai.has(i) && !mustNoten.has(i));
+      const expectedCount = 1 << freePlayers.length;
+      if (casesSet.size === expectedCount) {
+        let allMatch = true;
+        for (let mask = 0; mask < expectedCount; mask++) {
+          const nc = [0, 0, 0, 0];
+          nc[currentPlayerIdx] = selfVal;
+          mtList.forEach(p => { nc[p] = 1; });
+          mnList.forEach(p => { nc[p] = 0; });
+          freePlayers.forEach((p, bit) => { nc[p] = (mask >> bit) & 1; });
+          if (!casesSet.has(caseKey(nc))) { allMatch = false; break; }
+        }
+        if (allMatch) {
+          if (isExclusionCheck) return `${selfStr}: (除了${descParts.join("且")})`;
+          return `${selfStr}: (${descParts.join("且")})`;
+        }
+      }
+    }
+
+    if (!isExclusionCheck) {
+      const failedCases = relevantPossible.filter(c => !casesSet.has(caseKey(c)));
+      if (failedCases.length > 0) {
+        const failSummary = formatTenpaiCondition(failedCases, allPossibleCases, currentPlayerIdx, isTenpai, labelFn, true);
+        if (failSummary) return failSummary;
+      }
+    } else {
+      return null;
+    }
+
+    // Mode 3: 4000-pt gap patterns
+    if ((isTenpai && casesSet.size === 2) || (!isTenpai && casesSet.size === 6)) {
+      for (const other of otherIndices) {
+        if (isTenpai) {
+          const gain = allPossibleCases.filter(c => {
+            const s = c[0] + c[1] + c[2] + c[3];
+            return c[currentPlayerIdx] === 1 && c[other] === 0 && (s === 1 || s === 3);
+          });
+          if (gain.length === casesSet.size && gain.every(c => casesSet.has(caseKey(c)))) {
+            return `${selfStr}: (与${labelFn(other)}拉开4000点差)`;
+          }
+        } else {
+          const lossSet = new Set(
+            allPossibleCases
+              .filter(c => {
+                const s = c[0] + c[1] + c[2] + c[3];
+                return c[currentPlayerIdx] === 0 && c[other] === 1 && (s === 1 || s === 3);
+              })
+              .map(caseKey)
+          );
+          const avoid = relevantPossible.filter(c => !lossSet.has(caseKey(c)));
+          if (avoid.length === casesSet.size && avoid.every(c => casesSet.has(caseKey(c)))) {
+            return `${selfStr}: (不被${labelFn(other)}拉开4000点差)`;
+          }
+        }
+      }
+    }
+
+    const formattedTuples = cases.map(c => {
+      const t = [];
+      for (let i = 0; i < 4; i++) if (i !== currentPlayerIdx && c[i] === 1) t.push(labelFn(i));
+      return t.length === 0 ? "仅自己/全不听" : `${t.join("、")}听`;
+    });
+    return `${selfStr}: [${formattedTuples.join(" | ")}]`;
+  }
+
+  function formatDrawConditionValue(playerIdx, tenpaiOk, notenOk, allPossibleCases, labelFn) {
+    if (!allPossibleCases || allPossibleCases.length === 0) return null;
+    const canTenpai = allPossibleCases.some(c => c[playerIdx] === 1);
+    const canNoten = allPossibleCases.some(c => c[playerIdx] === 0);
+    const parts = [];
+    if (canTenpai) parts.push(formatTenpaiCondition(tenpaiOk, allPossibleCases, playerIdx, true, labelFn));
+    if (canNoten) parts.push(formatTenpaiCondition(notenOk, allPossibleCases, playerIdx, false, labelFn));
+    if (parts.length === 0) return null;
+    if (parts.every(p => p.endsWith("〇"))) return "〇";
+    if (parts.every(p => p.endsWith("✕"))) return "✕";
+    return parts.join("，");
+  }
+
+  function analyzeRiichiImpactOnDraw(player, oya, riichiStatus, ptsInHand, honba, allPts, goalPlacement, tiebreaker, ruleset, labelFn) {
+    const damaten = calculateDrawConditions(player, oya, riichiStatus, ptsInHand, honba, allPts, goalPlacement, tiebreaker, ruleset);
+    const damatenOk = damaten.tenpai_ok_end.concat(damaten.tenpai_ok_continue);
+    const damatenOkSet = new Set(damatenOk.map(caseKey));
+    const damatenAll = damaten.all_cases_end.concat(damaten.all_cases_continue);
+
+    const rPts = ptsInHand.slice();
+    rPts[player] -= 1000;
+    const rStatus = riichiStatus.slice();
+    rStatus[player] = 1;
+
+    const after = calculateDrawConditions(player, oya, rStatus, rPts, honba, allPts, goalPlacement, tiebreaker, ruleset);
+    const afterOk = after.tenpai_ok_end.concat(after.tenpai_ok_continue);
+    const afterOkSet = new Set(afterOk.map(caseKey));
+    const afterAll = after.all_cases_end.concat(after.all_cases_continue);
+
+    if (damatenOkSet.size === afterOkSet.size && [...damatenOkSet].every(k => afterOkSet.has(k))) {
+      return null;
+    }
+
+    const removed = damatenOk.filter(c => !afterOkSet.has(caseKey(c)));
+    const removedStr = formatTenpaiCondition(removed, damatenAll, player, true, labelFn).split(": ")[1];
+    const remainStr = formatTenpaiCondition(afterOk, afterAll, player, true, labelFn).split(": ")[1];
+    return `立直后流局听牌条件 减少: ${removedStr}，剩余: ${remainStr}`;
+  }
+
+  // ==========================================================
+  // 3. App State (initialized with SK example from main.py)
+  // ==========================================================
+  const STORAGE_KEY = "riichi_cond_calc_state_v1";
+
+  function defaultState() {
+    return {
+      rulesetName: "SK",
+      honba: 0,
+      honbaConfirmed: false,
+      oya: 3,
+      goals: [2],
+      swapStartOnly: true,
+      playerFilter: "all",
+      otherPtsRaw: "",
+      tiebreakerRaw: "",
+      seats: [
+        { name: "玩家1", startPts: 9.5, handPts: 53200, riichi: 0 },
+        { name: "玩家2", startPts: 67.0, handPts: -1300, riichi: 0 },
+        { name: "玩家3", startPts: -10.7, handPts: 18800, riichi: 0 },
+        { name: "玩家4", startPts: -66.7, handPts: 49300, riichi: 0 }
+      ]
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || !RULES[parsed.rulesetName] || !Array.isArray(parsed.seats) || parsed.seats.length !== 4) {
+        return defaultState();
+      }
+      return parsed;
+    } catch {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
+
+  let state = loadState();
+  let lastPlainTextReport = "";
+  let dragSourceIdx = null;
+  let toastTimer = null;
+
+  // ==========================================================
+  // 4. DOM Helpers & Rendering
+  // ==========================================================
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function parseNumberList(raw) {
+    if (!raw || !raw.trim()) return [];
+    return raw
+      .split(/[,，\s]+/)
+      .map(s => Number(s.trim()))
+      .filter(n => Number.isFinite(n));
+  }
+
+  function seatLabel(i) {
+    const n = state.seats[i].name.trim();
+    return n ? `${WINDS[i]}(${n})` : `${WINDS[i]}家`;
+  }
+
+  function shortSeatLabel(i) {
+    const n = state.seats[i].name.trim();
+    return n && !/^玩家\d+$/.test(n) ? `${WINDS[i]}(${n})` : `${WINDS[i]}`;
+  }
+
+  function initRulesetSelect() {
+    const sel = $("rulesetSelect");
+    sel.innerHTML = Object.entries(RULES)
+      .map(([key, r]) => `<option value="${key}">${key} — ${escapeHtml(r.name)}</option>`)
+      .join("");
+    sel.value = state.rulesetName;
+  }
+
+  function updateHonbaRemind() {
+    const el = $("honbaRemind");
+    if (!el) return;
+    if (state.honbaConfirmed) {
+      el.textContent = "已确认";
+      el.className = "honba-remind confirmed";
+    } else {
+      el.textContent = "记得确认";
+      el.className = "honba-remind";
+    }
+  }
+
+  function renderRuleBadges() {
+    const r = RULES[state.rulesetName];
+    const badges = [
+      `起始 ${r.starting_pts}`,
+      `马点 ${r.placement_pts.join("/")}`,
+      r.kiriage_mangan ? "切上满贯" : "无切上",
+      r.tie_resolution === "seating" ? "同分看座次" : "同分平分",
+      r.has_west_round ? `西入(<${r.west_round_entry_threshold ?? 30000})` : "无西入",
+      r.continue_on_negative_score ? "击飞继续" : "击飞终局",
+      r.dealer_continuation_in_1st ? "亲一位可连庄" : "亲一位终了"
+    ];
+    if (r.allow_double_yakuman) badges.push("允双倍役满");
+    $("ruleBadges").innerHTML = badges.map(b => `<span class="badge">${escapeHtml(b)}</span>`).join("");
+
+    const depBadge = $("depositRuleBadge");
+    if (r.deposit_final_draw_recipient === "unclaimed") {
+      depBadge.textContent = "流局供托: 流失";
+      depBadge.className = "badge badge-warn";
+    } else {
+      depBadge.textContent = "流局供托: 归一位";
+      depBadge.className = "badge badge-accent";
+    }
+  }
+
+  function renderControls() {
+    $("rulesetSelect").value = state.rulesetName;
+    $("honbaInput").value = String(state.honba);
+    updateHonbaRemind();
+    $("swapStartOnly").checked = !!state.swapStartOnly;
+    $("otherPtsInput").value = state.otherPtsRaw || "";
+    $("tiebreakerInput").value = state.tiebreakerRaw || "";
+
+    document.querySelectorAll("#oyaGroup .seg-btn").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.oya) === state.oya);
+    });
+    document.querySelectorAll("#goalGroup .goal-btn").forEach(btn => {
+      btn.classList.toggle("active", state.goals.includes(Number(btn.dataset.goal)));
+    });
+    document.querySelectorAll("#playerFilterTabs .tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.filter === state.playerFilter);
+    });
+    renderRuleBadges();
+  }
+
+  function swapSeats(fromIdx, toIdx) {
+    if (fromIdx === toIdx || fromIdx === null || toIdx === null) return;
+    if (state.swapStartOnly) {
+      const tmpName = state.seats[fromIdx].name;
+      const tmpStart = state.seats[fromIdx].startPts;
+      state.seats[fromIdx].name = state.seats[toIdx].name;
+      state.seats[fromIdx].startPts = state.seats[toIdx].startPts;
+      state.seats[toIdx].name = tmpName;
+      state.seats[toIdx].startPts = tmpStart;
+      showToast(`已交换 ${WINDS[fromIdx]} 与 ${WINDS[toIdx]} 的起始分与玩家`);
+    } else {
+      const tmp = state.seats[fromIdx];
+      state.seats[fromIdx] = state.seats[toIdx];
+      state.seats[toIdx] = tmp;
+      showToast(`已交换 ${WINDS[fromIdx]} 与 ${WINDS[toIdx]} 的全部数据`);
+    }
+    state.honbaConfirmed = false;
+    updateHonbaRemind();
+    saveState();
+    renderSeats();
+    computeAndRenderResults();
+  }
+
+  function rotateSeatsClockwise() {
+    if (state.swapStartOnly) {
+      const saved = state.seats.map(s => ({ name: s.name, startPts: s.startPts }));
+      for (let i = 0; i < 4; i++) {
+        const src = (i + 3) % 4;
+        state.seats[i].name = saved[src].name;
+        state.seats[i].startPts = saved[src].startPts;
+      }
+      showToast("已将起始分与玩家顺时针轮换一格");
+    } else {
+      const last = state.seats.pop();
+      state.seats.unshift(last);
+      showToast("已将四家数据顺时针轮换一格");
+    }
+    saveState();
+    renderSeats();
+    computeAndRenderResults();
+  }
+
+  function renderSeats() {
+    const list = $("seatList");
+    list.innerHTML = "";
+
+    state.seats.forEach((seat, idx) => {
+      const row = document.createElement("div");
+      row.className = "seat-row" + (idx === state.oya ? " is-oya" : "");
+      row.dataset.idx = String(idx);
+      row.draggable = true;
+
+      row.innerHTML = `
+        <div class="drag-handle" title="按住拖拽换座" aria-label="拖拽手柄">
+          <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true">
+            <circle cx="4" cy="4" r="1.4"/><circle cx="10" cy="4" r="1.4"/>
+            <circle cx="4" cy="9" r="1.4"/><circle cx="10" cy="9" r="1.4"/>
+            <circle cx="4" cy="14" r="1.4"/><circle cx="10" cy="14" r="1.4"/>
+          </svg>
+        </div>
+        <div class="seat-wind-col">
+          <button type="button" class="wind-badge" data-action="set-oya" data-idx="${idx}" title="点击设为亲家">${WINDS[idx]}</button>
+          <div class="seat-move-btns">
+            <button type="button" class="mini-icon-btn" data-action="move-up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""} title="与上一座交换">▲</button>
+            <button type="button" class="mini-icon-btn" data-action="move-down" data-idx="${idx}" ${idx === 3 ? "disabled" : ""} title="与下一座交换">▼</button>
+          </div>
+        </div>
+        <div class="seat-content">
+          <div class="seat-top">
+            <input class="seat-name-input" type="text" data-field="name" data-idx="${idx}" value="${escapeHtml(seat.name)}" aria-label="${WINDS[idx]}家名称" />
+            <div class="seat-status-group">
+              <span class="current-score-pill tabular" id="seatScore-${idx}">—</span>
+              <span class="rank-tag" id="seatRank-${idx}">—</span>
+            </div>
+          </div>
+          <div class="seat-inputs">
+            <div>
+              <label class="field-label">起始分 (pt)</label>
+              <input class="input tabular" style="height:32px;" type="number" step="0.1" data-field="startPts" data-idx="${idx}" value="${seat.startPts}" />
+            </div>
+            <div>
+              <label class="field-label">手牌点数</label>
+              <input class="input tabular" style="height:32px;" type="number" step="100" data-field="handPts" data-idx="${idx}" value="${seat.handPts}" />
+            </div>
+            <button type="button" class="riichi-btn ${seat.riichi ? "active" : ""}" data-action="toggle-riichi" data-idx="${idx}">
+              <span class="riichi-dot"></span>立直
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Drag events
+      row.addEventListener("dragstart", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "BUTTON")) {
+          e.preventDefault();
+          return;
+        }
+        dragSourceIdx = idx;
+        row.classList.add("dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(idx));
+        }
+      });
+
+      row.addEventListener("dragend", () => {
+        dragSourceIdx = null;
+        document.querySelectorAll(".seat-row").forEach(el => {
+          el.classList.remove("dragging", "drag-over");
+        });
+      });
+
+      row.addEventListener("dragover", (e) => {
+        if (dragSourceIdx === null || dragSourceIdx === idx) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        row.classList.add("drag-over");
+      });
+
+      row.addEventListener("dragleave", () => {
+        row.classList.remove("drag-over");
+      });
+
+      row.addEventListener("drop", (e) => {
+        e.preventDefault();
+        row.classList.remove("drag-over");
+        const from = dragSourceIdx !== null ? dragSourceIdx : Number(e.dataTransfer?.getData("text/plain"));
+        if (Number.isInteger(from) && from >= 0 && from <= 3 && from !== idx) {
+          swapSeats(from, idx);
+        }
+      });
+
+      // Touch drag support on handle
+      const handle = row.querySelector(".drag-handle");
+      handle.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch") return;
+        dragSourceIdx = idx;
+        row.classList.add("dragging");
+        const onMove = (ev) => {
+          const el = document.elementFromPoint(ev.clientX, ev.clientY);
+          const targetRow = el ? el.closest(".seat-row") : null;
+          document.querySelectorAll(".seat-row").forEach(r => r.classList.remove("drag-over"));
+          if (targetRow && Number(targetRow.dataset.idx) !== dragSourceIdx) {
+            targetRow.classList.add("drag-over");
+          }
+        };
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          const el = document.elementFromPoint(ev.clientX, ev.clientY);
+          const targetRow = el ? el.closest(".seat-row") : null;
+          document.querySelectorAll(".seat-row").forEach(r => r.classList.remove("dragging", "drag-over"));
+          if (targetRow) {
+            const toIdx = Number(targetRow.dataset.idx);
+            if (toIdx !== dragSourceIdx) swapSeats(dragSourceIdx, toIdx);
+          }
+          dragSourceIdx = null;
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      list.appendChild(row);
+    });
+  }
+
+  function renderConditionRow(label, endStr, contStr, isDraw = false) {
+    const isEndValid = endStr && endStr !== "✕";
+    const isContValid = contStr && contStr !== "✕";
+
+    const fmtVal = (v) => {
+      if (v === "〇") return `<span class="val-ok">〇</span>`;
+      if (v === "✕" || !v) return `<span class="val-no">✕</span>`;
+      return `<span class="val-pts">${escapeHtml(v)}</span>`;
+    };
+
+    if (isDraw && endStr === "〇" && contStr === "〇") {
+      return `<tr><th>${escapeHtml(label)}</th><td><div class="cond-line">${fmtVal("〇")}</div></td></tr>`;
+    }
+    if (!isEndValid && !isContValid) {
+      return `<tr><th>${escapeHtml(label)}</th><td><div class="cond-line">${fmtVal("✕")}</div></td></tr>`;
+    }
+    if (isEndValid && !isContValid) {
+      return `<tr><th>${escapeHtml(label)}</th><td><div class="cond-line">${fmtVal(endStr)}</div></td></tr>`;
+    }
+    if (!isEndValid && isContValid) {
+      return `<tr><th>${escapeHtml(label)}</th><td><div class="cond-line"><span class="mode-tag mode-cont">续行</span>${fmtVal(contStr)}</div></td></tr>`;
+    }
+    return `
+      <tr>
+        <th>${escapeHtml(label)}</th>
+        <td>
+          <div class="cond-line"><span class="mode-tag mode-end">终局</span>${fmtVal(endStr)}</div>
+          <div class="cond-line"><span class="mode-tag mode-cont">续行</span>${fmtVal(contStr)}</div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function computeAndRenderResults() {
+    const ruleset = RULES[state.rulesetName];
+    const startPts = state.seats.map(s => Number(s.startPts) || 0);
+    const ptsInHand = state.seats.map(s => Number(s.handPts) || 0);
+    const riichiStatus = state.seats.map(s => (s.riichi ? 1 : 0));
+    const honba = Math.max(0, parseInt(state.honba, 10) || 0);
+    const starting = ruleset.starting_pts;
+    const expectedTotal = 4 * starting;
+    const sumHand = ptsInHand.reduce((a, b) => a + b, 0);
+    const numRiichi = riichiStatus.reduce((a, b) => a + b, 0);
+    const rawRemaining = expectedTotal - sumHand - 1000 * numRiichi;
+
+    let deposit = 0;
+    const depBox = $("autoDepositBox");
+    const depVal = $("autoDepositVal");
+    const depSub = $("autoDepositSub");
+    const isAutoDeductNeeded = (numRiichi > 0 && (sumHand - expectedTotal) === 0);
+
+    if (isAutoDeductNeeded) {
+      deposit = 0;
+      if (depBox) depBox.className = "auto-deposit-box";
+      if (depVal) depVal.textContent = "待扣立直";
+      if (depSub) depSub.textContent = `待扣 ${numRiichi}`;
+    } else if (rawRemaining >= 0 && rawRemaining % 1000 === 0) {
+      deposit = rawRemaining / 1000;
+      if (depBox) depBox.className = deposit > 0 ? "auto-deposit-box has-deposit" : "auto-deposit-box";
+      if (depVal) depVal.textContent = `${deposit}`;
+      if (depSub) depSub.textContent = `+${deposit * 1000} 点`;
+    } else {
+      deposit = Math.max(0, Math.floor(rawRemaining / 1000));
+      if (depBox) depBox.className = "auto-deposit-box invalid";
+      if (depVal) depVal.textContent = "需检查点数";
+      if (depSub) depSub.textContent = `差 ${rawRemaining}`;
+    }
+    const oya = state.oya;
+    const goals = state.goals.length ? state.goals.slice().sort((a, b) => a - b) : [2];
+
+    const otherPts = parseNumberList(state.otherPtsRaw);
+    const allPts = startPts.concat(otherPts);
+
+    let tiebreaker;
+    const customTb = parseNumberList(state.tiebreakerRaw);
+    if (customTb.length === allPts.length) {
+      tiebreaker = customTb;
+    } else {
+      const sorted = allPts.map((pts, idx) => ({ idx, pts })).sort((a, b) => (b.pts - a.pts) || (a.idx - b.idx));
+      tiebreaker = new Array(allPts.length).fill(0);
+      sorted.forEach((item, rank) => { tiebreaker[item.idx] = rank; });
+    }
+
+    // Current score & ranking (using unclaimed deposit for current display, exact match with main.py)
+    const curGame = gamePts(ptsInHand, ruleset.placement_pts, ruleset.starting_pts, ruleset.tie_resolution || "split_points", "unclaimed");
+    const currentPts = startPts.map((v, i) => Math.round((v + curGame[i]) * 10) / 10).concat(otherPts);
+    const currentRank = finalRanking(currentPts, tiebreaker);
+
+    // Update live seat badges
+    for (let i = 0; i < 4; i++) {
+      const scEl = $(`seatScore-${i}`);
+      const rkEl = $(`seatRank-${i}`);
+      if (scEl) scEl.textContent = (currentPts[i] >= 0 ? "+" : "") + currentPts[i].toFixed(1);
+      if (rkEl) {
+        rkEl.textContent = `${currentRank[i]}位`;
+        rkEl.className = `rank-tag r${Math.min(4, currentRank[i])}`;
+      }
+    }
+
+    // Standings strip
+    $("standingsStrip").innerHTML = [0, 1, 2, 3].map(i => `
+      <div class="standing-tile ${i === oya ? "is-oya" : ""}">
+        <div class="standing-tile-top">
+          <span>${escapeHtml(seatLabel(i))}${i === oya ? " · 亲" : ""}</span>
+          <span class="rank-tag r${Math.min(4, currentRank[i])}">${currentRank[i]}位</span>
+        </div>
+        <div class="standing-tile-score tabular">${(currentPts[i] >= 0 ? "+" : "") + currentPts[i].toFixed(1)}</div>
+        <div class="standing-tile-sub tabular">手牌 ${ptsInHand[i]}${riichiStatus[i] ? " · 立直" : ""}</div>
+      </div>
+    `).join("");
+
+    // Score total validation (deposit auto-computed)
+    const valBar = $("validationBar");
+    const hasNegError = ruleset.continue_on_negative_score === false && ptsInHand.some(p => p < 0);
+
+    if (hasNegError) {
+      valBar.className = "validation-bar error";
+      valBar.innerHTML = `<span>当前规则不允许负分继续对局，请检查手牌点数。</span>`;
+      $("resultsContainer").innerHTML = `<div class="empty-state">存在负分玩家且当前规则（${escapeHtml(ruleset.name)}）击飞即终局，暂不计算后续条件。</div>`;
+      lastPlainTextReport = "";
+      return;
+    }
+
+    if (isAutoDeductNeeded) {
+      valBar.className = "validation-bar warn";
+      valBar.innerHTML = `
+        <span class="tabular">手牌总和正好等于 ${expectedTotal}，但有 ${numRiichi} 位玩家已立直（未扣棒）。</span>
+        <button type="button" class="btn btn-sm btn-warn" id="btnAutoDeductRiichi">自动扣除立直棒</button>
+      `;
+      const btnDeduct = $("btnAutoDeductRiichi");
+      if (btnDeduct) {
+        btnDeduct.addEventListener("click", () => {
+          state.seats.forEach(s => {
+            if (s.riichi) s.handPts = (Number(s.handPts) || 0) - 1000;
+          });
+          saveState();
+          renderSeats();
+          computeAndRenderResults();
+          showToast("已从立直玩家各扣除 1000 点");
+        });
+      }
+    } else if (rawRemaining >= 0 && rawRemaining % 1000 === 0) {
+      valBar.className = "validation-bar ok";
+      valBar.innerHTML = `<span class="tabular">点数正常 · 自动供托 ${deposit}${numRiichi > 0 ? ` + 立直 ${numRiichi}` : ""}</span>`;
+    } else if (rawRemaining < 0) {
+      valBar.className = "validation-bar error";
+      valBar.innerHTML = `<span class="tabular">总点数超出 ${-rawRemaining} 点（手牌 + 立直 > ${expectedTotal}）</span>`;
+    } else {
+      valBar.className = "validation-bar error";
+      valBar.innerHTML = `<span class="tabular">差额不是 1000 的整数倍（剩余 ${rawRemaining} 点），请核对手牌点数。</span>`;
+    }
+
+    // Generate possible points
+    const { oyaTsumo, koTsumo, oyaRon, koRon } = generateAllPossiblePoints(
+      ruleset.kiriage_mangan ?? true,
+      ruleset.allow_double_yakuman ?? false,
+      ruleset.allow_composite_yakuman ?? true
+    );
+
+    const playersToShow = state.playerFilter === "all" ? [0, 1, 2, 3] : [Number(state.playerFilter)];
+    const cardsHtml = [];
+    const textLines = [];
+
+    textLines.push(`=== ${ruleset.name} | ${WINDS[oya]}亲 | ${honba}本场 | 供托${deposit} ===`);
+    textLines.push(`当前得分: ${[0, 1, 2, 3].map(i => `${seatLabel(i)} ${currentPts[i].toFixed(1)}(${currentRank[i]}位)`).join(" | ")}`);
+    textLines.push("");
+
+    for (const player of [0, 1, 2, 3]) {
+      for (const goal of goals) {
+        const rows = [];
+        textLines.push(`----- ${seatLabel(player)} 条件 (目标: 前${goal}) -----`);
+
+        // 1. Tsumo
+        const tsumoPts = player === oya ? oyaTsumo : koTsumo;
+        const tsRes = calculateTsumoConditions(player, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goal, tiebreaker, ruleset, tsumoPts);
+        let tsEnd = formatAsIntervals(tsRes.end, tsumoPts);
+        let tsCont = formatAsIntervals(tsRes.cont, tsumoPts);
+        if (player === oya && tsEnd !== "✕" && tsEnd !== "〇") tsEnd = `${tsEnd} all`;
+        if (player === oya && tsCont !== "✕" && tsCont !== "〇") tsCont = `${tsCont} all`;
+        rows.push(renderConditionRow("自摸", tsEnd, tsCont));
+        textLines.push(formatPlainLine("自摸", tsEnd, tsCont));
+
+        // 2. Ron
+        for (let p2 = 0; p2 < 4; p2++) {
+          if (p2 === player) continue;
+          const ronPts = player === oya ? oyaRon : koRon;
+          const rnRes = calculateRonConditions(player, p2, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goal, tiebreaker, ruleset, ronPts);
+          const rnEnd = formatAsIntervals(rnRes.end, ronPts);
+          const rnCont = formatAsIntervals(rnRes.cont, ronPts);
+          rows.push(renderConditionRow(`荣和 ${shortSeatLabel(p2)}`, rnEnd, rnCont));
+          textLines.push(formatPlainLine(`荣和${shortSeatLabel(p2)}`, rnEnd, rnCont));
+        }
+
+        // 3. Passive Ron (deal-in)
+        for (let p2 = 0; p2 < 4; p2++) {
+          if (p2 === player) continue;
+          const losePts = p2 === oya ? oyaRon : koRon;
+          const okPR = calculatePassiveRonConditions(player, p2, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goal, tiebreaker, ruleset, losePts);
+          if (okPR.length > 0 || currentRank[player] <= goal) {
+            const s = formatAsIntervals(okPR, losePts);
+            rows.push(renderConditionRow(`放铳 ${shortSeatLabel(p2)}`, s, null));
+            textLines.push(`放铳${shortSeatLabel(p2)}: ${s}`);
+          }
+        }
+
+        // 4. Passive Tsumo
+        for (let p2 = 0; p2 < 4; p2++) {
+          if (p2 === player) continue;
+          const losePts = p2 === oya ? oyaTsumo : koTsumo;
+          const okPT = calculatePassiveTsumoConditions(player, p2, oya, ptsInHand, honba, deposit, riichiStatus, allPts, goal, tiebreaker, ruleset, losePts);
+          if (okPT.length > 0) {
+            let s = formatAsIntervals(okPT, losePts);
+            if (p2 === oya && s !== "✕" && s !== "〇") s = `${s} all`;
+            rows.push(renderConditionRow(`被 ${shortSeatLabel(p2)} 自摸`, s, null));
+            textLines.push(`被${shortSeatLabel(p2)}自摸: ${s}`);
+          }
+        }
+
+        // 5. Ryuukyoku (Draw)
+        const drawRes = calculateDrawConditions(player, oya, riichiStatus, ptsInHand, honba, allPts, goal, tiebreaker, ruleset);
+        const drawEnd = formatDrawConditionValue(player, drawRes.tenpai_ok_end, drawRes.noten_ok_end, drawRes.all_cases_end, shortSeatLabel);
+        const drawCont = formatDrawConditionValue(player, drawRes.tenpai_ok_continue, drawRes.noten_ok_continue, drawRes.all_cases_continue, shortSeatLabel);
+
+        let riichiImpact = null;
+        if (riichiStatus[player] === 0) {
+          riichiImpact = analyzeRiichiImpactOnDraw(player, oya, riichiStatus, ptsInHand, honba, allPts, goal, tiebreaker, ruleset, shortSeatLabel);
+        }
+
+        const impactHtml = riichiImpact ? `<div class="riichi-impact-box">${escapeHtml(riichiImpact)}</div>` : "";
+        rows.push(
+          renderConditionRow("流局", drawEnd, drawCont, true).replace(
+            "</td>\n      </tr>",
+            `${impactHtml}</td></tr>`
+          ).replace(
+            "</div></td></tr>",
+            `</div>${impactHtml}</td></tr>`
+          )
+        );
+        textLines.push(formatPlainLine("流局", drawEnd, drawCont, true));
+        if (riichiImpact) textLines.push(riichiImpact);
+        textLines.push("");
+
+        if (playersToShow.includes(player)) {
+          cardsHtml.push(`
+            <article class="player-card">
+              <div class="player-card-head">
+                <div class="player-head-title">
+                  <span class="rank-tag r${Math.min(4, currentRank[player])}">${currentRank[player]}位</span>
+                  <span>${escapeHtml(seatLabel(player))}</span>
+                  ${player === oya ? `<span class="badge badge-accent">亲家</span>` : ""}
+                  ${riichiStatus[player] ? `<span class="badge" style="color:#be123c;background:#fff1f2;border-color:#fda4af;">立直中</span>` : ""}
+                </div>
+                <span class="goal-pill">目标: 前${goal}</span>
+              </div>
+              <table class="cond-table">
+                <tbody>${rows.join("")}</tbody>
+              </table>
+            </article>
+          `);
+        }
+      }
+    }
+
+    lastPlainTextReport = textLines.join("\n");
+    $("resultsContainer").innerHTML = cardsHtml.join("");
+  }
+
+  function formatPlainLine(label, endStr, contStr, isDraw = false) {
+    if (isDraw && endStr === "〇" && contStr === "〇") return `${label}: 〇`;
+    const isEndValid = endStr && endStr !== "✕";
+    const isContValid = contStr && contStr !== "✕";
+    if (!isEndValid && !isContValid) return `${label}: ✕`;
+    if (isEndValid && !isContValid) return `${label}: ${endStr}`;
+    if (!isEndValid && isContValid) return `${label}[续行]: ${contStr}`;
+    return `${label}(终局): ${endStr} | ${label}[续行]: ${contStr}`;
+  }
+
+  // ==========================================================
+  // 5. Event Binding
+  // ==========================================================
+  let calcTimer = null;
+  function scheduleCalc() {
+    saveState();
+    clearTimeout(calcTimer);
+    calcTimer = setTimeout(computeAndRenderResults, 60);
+  }
+
+  $("rulesetSelect").addEventListener("change", (e) => {
+    state.rulesetName = e.target.value;
+    renderRuleBadges();
+    saveState();
+    computeAndRenderResults();
+  });
+
+  $("honbaInput").addEventListener("input", (e) => {
+    const cleaned = e.target.value.replace(/[^0-9]/g, "");
+    if (cleaned !== e.target.value) e.target.value = cleaned;
+    state.honba = cleaned === "" ? 0 : parseInt(cleaned, 10);
+    state.honbaConfirmed = true;
+    updateHonbaRemind();
+    scheduleCalc();
+  });
+  $("honbaInput").addEventListener("blur", (e) => {
+    e.target.value = String(state.honba);
+  });
+  $("honbaInput").addEventListener("focus", (e) => {
+    e.target.select();
+  });
+  $("honbaMinus").addEventListener("click", () => {
+    state.honba = Math.max(0, (parseInt(state.honba, 10) || 0) - 1);
+    state.honbaConfirmed = true;
+    $("honbaInput").value = String(state.honba);
+    updateHonbaRemind();
+    saveState();
+    computeAndRenderResults();
+  });
+  $("honbaPlus").addEventListener("click", () => {
+    state.honba = (parseInt(state.honba, 10) || 0) + 1;
+    state.honbaConfirmed = true;
+    $("honbaInput").value = String(state.honba);
+    updateHonbaRemind();
+    saveState();
+    computeAndRenderResults();
+  });
+
+  $("oyaGroup").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-oya]");
+    if (!btn) return;
+    state.oya = Number(btn.dataset.oya);
+    saveState();
+    renderControls();
+    renderSeats();
+    computeAndRenderResults();
+  });
+
+  $("goalGroup").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-goal]");
+    if (!btn) return;
+    const g = Number(btn.dataset.goal);
+    if (state.goals.includes(g)) {
+      if (state.goals.length > 1) state.goals = state.goals.filter(x => x !== g);
+    } else {
+      state.goals = state.goals.concat([g]).sort((a, b) => a - b);
+    }
+    saveState();
+    renderControls();
+    computeAndRenderResults();
+  });
+
+  $("swapStartOnly").addEventListener("change", (e) => {
+    state.swapStartOnly = e.target.checked;
+    saveState();
+  });
+
+  $("btnRotateSeats").addEventListener("click", rotateSeatsClockwise);
+
+  $("seatList").addEventListener("input", (e) => {
+    const idx = Number(e.target.dataset.idx);
+    const field = e.target.dataset.field;
+    if (!Number.isInteger(idx) || !field) return;
+    if (field === "name") {
+      state.seats[idx].name = e.target.value;
+    } else if (field === "startPts") {
+      state.seats[idx].startPts = e.target.value === "" ? 0 : Number(e.target.value);
+    } else if (field === "handPts") {
+      state.seats[idx].handPts = e.target.value === "" ? 0 : Number(e.target.value);
+    }
+    scheduleCalc();
+  });
+
+  $("seatList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const idx = Number(btn.dataset.idx);
+    const action = btn.dataset.action;
+    if (action === "toggle-riichi") {
+      state.seats[idx].riichi = state.seats[idx].riichi ? 0 : 1;
+      saveState();
+      renderSeats();
+      computeAndRenderResults();
+    } else if (action === "set-oya") {
+      state.oya = idx;
+      saveState();
+      renderControls();
+      renderSeats();
+      computeAndRenderResults();
+    } else if (action === "move-up" && idx > 0) {
+      swapSeats(idx, idx - 1);
+    } else if (action === "move-down" && idx < 3) {
+      swapSeats(idx, idx + 1);
+    }
+  });
+
+  $("otherPtsInput").addEventListener("input", (e) => {
+    state.otherPtsRaw = e.target.value;
+    scheduleCalc();
+  });
+
+  $("tiebreakerInput").addEventListener("input", (e) => {
+    state.tiebreakerRaw = e.target.value;
+    scheduleCalc();
+  });
+
+  $("playerFilterTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-filter]");
+    if (!btn) return;
+    state.playerFilter = btn.dataset.filter;
+    saveState();
+    renderControls();
+    computeAndRenderResults();
+  });
+
+  $("btnLoadExample").addEventListener("click", () => {
+    state = defaultState();
+    saveState();
+    renderControls();
+    renderSeats();
+    computeAndRenderResults();
+    showToast("已载入 SK 示例局面");
+  });
+
+  $("btnResetHand").addEventListener("click", () => {
+    const startPts = RULES[state.rulesetName].starting_pts;
+    state.honba = 0;
+    state.honbaConfirmed = false;
+    state.seats.forEach(s => {
+      s.handPts = startPts;
+      s.riichi = 0;
+    });
+    saveState();
+    renderControls();
+    renderSeats();
+    computeAndRenderResults();
+    showToast(`手牌已重置为起始点 ${startPts}`);
+  });
+
+  $("btnCopyText").addEventListener("click", async () => {
+    if (!lastPlainTextReport) {
+      showToast("当前没有可复制的结果");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(lastPlainTextReport);
+      showToast("已复制条件结果文本");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = lastPlainTextReport;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("已复制条件结果文本");
+      } catch {
+        showToast("复制失败，请手动选中");
+      }
+      document.body.removeChild(ta);
+    }
+  });
+
+
+  // ==========================================================
+  // 5. Exam Mode & Practice Mode (faithful port of practice.py)
+  // ==========================================================
+  const EXAM_TIME_LIMIT_SEC = 30 * 60;
+  const EXAM_DIFF_POINTS = { simple: 10, hard: 20, devil: 30 };
+  const EXAM_DIFF_LABEL = { simple: "普通", hard: "困难", devil: "魔鬼" };
+  const EXAM_DIFF_MIN_OR = { simple: 0, hard: 1, devil: 2 };
+
+  const examState = {
+    viewMode: "calc",        // "calc" | "exam"
+    phase: "start",          // "start" | "loading" | "running" | "result"
+    variant: "standard",     // "standard" | "saikouisen"
+    isPractice: false,
+    practiceLevel: "simple",
+    seed: null,
+    questions: [],           // prepared question objects
+    currentIndex: 0,
+    results: [],
+    examStartMs: 0,
+    questionStartMs: 0,
+    totalElapsedSec: 0,
+    timerId: null,
+    quitConfirmArmed: false,
+    reviewFilter: "wrong",
+    generationToken: 0,
+    practiceAnswered: false
+  };
+
+  // Deterministic seeded PRNG (Mulberry32)
+  function createSeededRng(seed) {
+    let a = (Number(seed) >>> 0) || 1;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function rngInt(rng, min, max) {
+    return min + Math.floor(rng() * (max - min + 1));
+  }
+
+  function rngChoice(rng, arr) {
+    return arr[Math.floor(rng() * arr.length)];
+  }
+
+  function rngShuffle(rng, arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function generateUnboundedGeom(rng) {
+    let k = 0;
+    while (rng() < 0.5) k++;
+    return k;
+  }
+
+  function generateGeomWithMax(rng, maxVal) {
+    if (maxVal < 0) return 0;
+    while (true) {
+      const k = generateUnboundedGeom(rng);
+      if (k <= maxVal) return k;
+    }
+  }
+
+  function formatDurationMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function formatDurationCN(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m} 分 ${r} 秒`;
+  }
+
+  function generateRandomScenario(rng, forcedQType = null, variant = "standard") {
+    const availableKeys = Object.keys(RULES).filter(k => k !== "CUS");
+    const rulesetName = variant === "saikouisen" ? "SK" : rngChoice(rng, availableKeys);
+    const rules = RULES[rulesetName];
+
+    // 1-2 simulated games for realistic starting cumulative points
+    let startPts = [0, 0, 0, 0];
+    const numGames = rngInt(rng, 1, 2);
+    for (let g = 0; g < numGames; g++) {
+      const totalSim = rules.starting_pts * 4;
+      const wSim = [rng(), rng(), rng(), rng()];
+      const wSum = wSim.reduce((a, b) => a + b, 0) || 1;
+      const simHand = wSim.map(w => Math.round(((w / wSum) * totalSim) / 100) * 100);
+      const diffSim = totalSim - simHand.reduce((a, b) => a + b, 0);
+      simHand[rngInt(rng, 0, 3)] += diffSim;
+
+      const gs = gamePts(
+        simHand,
+        rules.placement_pts,
+        rules.starting_pts,
+        rules.tie_resolution || "split_points",
+        rules.deposit_final_draw_recipient || "first_place"
+      );
+      if (variant === "saikouisen") rngShuffle(rng, gs);
+      for (let i = 0; i < 4; i++) startPts[i] += gs[i];
+    }
+
+    startPts = startPts.map(p => Number(p.toFixed(1)));
+    if (variant !== "saikouisen") rngShuffle(rng, startPts);
+
+    const oya = 3;
+    const honba = generateUnboundedGeom(rng);
+    const deposit = generateGeomWithMax(rng, honba * 4);
+    const riichiStatus = [0, 0, 0, 0];
+
+    const totalInHands = rules.starting_pts * 4 - deposit * 1000;
+    const w = [rng(), rng(), rng(), rng()];
+    const wSum = w.reduce((a, b) => a + b, 0) || 1;
+    const ptsInHand = w.map(val => Math.round(((val / wSum) * totalInHands) / 100) * 100);
+    const diff = totalInHands - ptsInHand.reduce((a, b) => a + b, 0);
+    ptsInHand[rngInt(rng, 0, 3)] += diff;
+
+    const otherPlayersPts = [];
+    const allPts = startPts.concat(otherPlayersPts);
+
+    // 先行有利 tiebreaker
+    const sortedForTb = allPts
+      .map((val, idx) => ({ val, idx }))
+      .sort((a, b) => (b.val !== a.val ? b.val - a.val : a.idx - b.idx));
+    const tiebreaker = new Array(allPts.length).fill(0);
+    sortedForTb.forEach((item, rank) => {
+      tiebreaker[item.idx] = rank;
+    });
+
+    const curGamePts = gamePts(
+      ptsInHand,
+      rules.placement_pts,
+      rules.starting_pts,
+      rules.tie_resolution || "split_points",
+      "unclaimed"
+    );
+    const currentTotalPts = startPts.map((u, i) => Number((u + curGamePts[i]).toFixed(1)));
+    const currentRank = finalRanking(currentTotalPts, tiebreaker);
+
+    let eligible = [];
+    for (let i = 0; i < 4; i++) {
+      if (currentRank[i] > 1) eligible.push(i);
+    }
+    if (eligible.length === 0) eligible = [0, 1, 2, 3];
+
+    const playerToAsk = rngChoice(rng, eligible);
+    const playerRank = currentRank[playerToAsk];
+
+    let goalPlacement;
+    if (playerRank === 2) goalPlacement = 1;
+    else if (playerRank === 3) goalPlacement = rngChoice(rng, [1, 2]);
+    else goalPlacement = rngChoice(rng, [2, 3]);
+
+    let questionType;
+    if (forcedQType === "tsumo") {
+      questionType = "tsumo";
+    } else if (forcedQType === "ron") {
+      const targets = [0, 1, 2, 3].filter(p => p !== playerToAsk);
+      questionType = `ron_${rngChoice(rng, targets)}`;
+    } else {
+      const allTypes = ["tsumo"];
+      for (let i = 0; i < 4; i++) {
+        if (i !== playerToAsk) allTypes.push(`ron_${i}`);
+      }
+      questionType = rngChoice(rng, allTypes);
+    }
+
+    return {
+      rulesetName,
+      rules,
+      startPts,
+      ptsInHand,
+      oya,
+      honba,
+      deposit,
+      riichiStatus,
+      playerToAsk,
+      goalPlacement,
+      questionType,
+      otherPlayersPts,
+      tiebreaker,
+      currentTotalPts,
+      currentRank,
+      variant
+    };
+  }
+
+  function evaluateScenario(scenario) {
+    const rules = scenario.rules;
+    const allPts = scenario.startPts.concat(scenario.otherPlayersPts);
+    const fuLimit = scenario.variant === "saikouisen" ? 50 : null;
+    const { oyaTsumo, koTsumo, oyaRon, koRon } = generateAllPossiblePoints(
+      rules.kiriage_mangan !== false,
+      Boolean(rules.allow_double_yakuman),
+      rules.allow_composite_yakuman !== false,
+      fuLimit
+    );
+
+    const player = scenario.playerToAsk;
+    const goal = scenario.goalPlacement;
+    const qType = scenario.questionType;
+    const playerWind = WINDS[player];
+    const isTsumo = qType === "tsumo";
+    const isOya = player === scenario.oya;
+    const isKoTsumo = isTsumo && !isOya;
+
+    let questionStr = "";
+    let targetPlayer = null;
+    let ptsList = [];
+    let okEnd = [];
+    let okContinue = [];
+
+    if (isTsumo) {
+      questionStr = `选手 ${player} (${playerWind}) 为获得前 ${goal} 名，其自摸条件是什么？`;
+      ptsList = isOya ? oyaTsumo : koTsumo;
+      const res = calculateTsumoConditions(
+        player, scenario.oya, scenario.ptsInHand, scenario.honba, scenario.deposit,
+        scenario.riichiStatus, allPts, goal, scenario.tiebreaker, rules, ptsList
+      );
+      okEnd = res.end;
+      okContinue = res.cont;
+    } else {
+      targetPlayer = Number(qType.split("_")[1]);
+      const targetWind = WINDS[targetPlayer];
+      questionStr = `选手 ${player} (${playerWind}) 为获得前 ${goal} 名，其荣和选手 ${targetPlayer} (${targetWind}) 的条件是什么？`;
+      ptsList = isOya ? oyaRon : koRon;
+      const res = calculateRonConditions(
+        player, targetPlayer, scenario.oya, scenario.ptsInHand, scenario.honba,
+        scenario.deposit, scenario.riichiStatus, allPts, goal, scenario.tiebreaker, rules, ptsList
+      );
+      okEnd = res.end;
+      okContinue = res.cont;
+    }
+
+    let endStr = formatAsIntervals(okEnd, ptsList);
+    let continueStr = formatAsIntervals(okContinue, ptsList);
+
+    const mergedKeys = new Set();
+    const mergedOkPts = [];
+    for (const p of ptsList) {
+      const k = ptKey(p);
+      if (!mergedKeys.has(k) && (okEnd.some(x => ptKey(x) === k) || okContinue.some(x => ptKey(x) === k))) {
+        mergedKeys.add(k);
+        mergedOkPts.push(p);
+      }
+    }
+    let mergedCorrectStr = formatAsIntervals(mergedOkPts, ptsList);
+
+    if (isTsumo && isOya) {
+      if (endStr && endStr !== "〇" && endStr !== "✕") endStr += " all";
+      if (continueStr && continueStr !== "〇" && continueStr !== "✕") continueStr += " all";
+      if (mergedCorrectStr && mergedCorrectStr !== "〇" && mergedCorrectStr !== "✕") mergedCorrectStr += " all";
+    }
+
+    const isEndValid = endStr && endStr !== "✕";
+    const isContinueValid = continueStr && continueStr !== "✕";
+    let correctAnswerStrFull = "✕";
+    if (isEndValid && !isContinueValid) correctAnswerStrFull = endStr;
+    else if (!isEndValid && isContinueValid) correctAnswerStrFull = `${continueStr} (续行)`;
+    else if (isEndValid && isContinueValid) correctAnswerStrFull = `${endStr} (终局) / ${continueStr} (续行)`;
+
+    const orCount = (mergedCorrectStr.match(/或/g) || []).length;
+
+    return {
+      scenario,
+      questionStr,
+      targetPlayer,
+      isTsumo,
+      isOya,
+      isKoTsumo,
+      ptsList,
+      mergedCorrectStr,
+      correctAnswerStrFull,
+      orCount
+    };
+  }
+
+  function generateQuestionAsync(rng, level, qType, token, variant = "standard", maxAttempts = 4000) {
+    const minOr = EXAM_DIFF_MIN_OR[level] ?? 0;
+    return new Promise((resolve) => {
+      let attempts = 0;
+      let bestEval = null;
+
+      function step() {
+        if (token !== examState.generationToken) {
+          resolve(null);
+          return;
+        }
+        const batchSize = minOr === 0 ? 1 : 20;
+        for (let b = 0; b < batchSize; b++) {
+          attempts++;
+          const scenario = generateRandomScenario(rng, qType, variant);
+          const ev = evaluateScenario(scenario);
+          if (!bestEval || ev.orCount > bestEval.orCount) bestEval = ev;
+          if (ev.orCount >= minOr) {
+            resolve({ ...ev, level, points: EXAM_DIFF_POINTS[level], qType });
+            return;
+          }
+          if (attempts >= maxAttempts) {
+            resolve({ ...bestEval, level, points: EXAM_DIFF_POINTS[level], qType });
+            return;
+          }
+        }
+        setTimeout(step, 0);
+      }
+      step();
+    });
+  }
+
+  // High-fu cheat sheet (70, 90, 110 fu × 1, 2 han)
+  function getHighFuCheatSheet(playerToAsk, oya, isTsumo) {
+    const isOya = playerToAsk === oya;
+    const typeStr = (isOya ? "亲家" : "子家") + (isTsumo ? "自摸" : "荣和");
+    const rows = [70, 90, 110].map(fu => {
+      const cols = [1, 2].map(han => {
+        if (isTsumo && han === 1 && fu === 110) return "--";
+        if (isTsumo) {
+          if (isOya) return `${ceilToHundred(2 * fu * (2 ** (han + 2)))} all`;
+          const ko = ceilToHundred(fu * (2 ** (han + 2)));
+          const o = ceilToHundred(2 * fu * (2 ** (han + 2)));
+          return `${ko}/${o}`;
+        }
+        return isOya
+          ? String(ceilToHundred(6 * fu * (2 ** (han + 2))))
+          : String(ceilToHundred(4 * fu * (2 ** (han + 2))));
+      });
+      return { fu, c1: cols[0], c2: cols[1] };
+    });
+    return { title: `高符数点数速查表 (${typeStr})`, rows };
+  }
+
+  // Answer parser & grader (faithful port of practice.py)
+  function normalizeStudentAnswer(raw) {
+    let s = String(raw || "").trim().toLowerCase();
+    // Normalize common full-width characters from Chinese IME
+    s = s
+      .replace(/，/g, ",")
+      .replace(/；/g, ";")
+      .replace(/（/g, "(")
+      .replace(/）/g, ")")
+      .replace(/～/g, "~")
+      .replace(/＞/g, ">")
+      .replace(/＜/g, "<")
+      .replace(/＝/g, "=")
+      .replace(/｜/g, "|");
+    s = s.replace(/ or /g, "或").replace(/\|\|/g, "或").replace(/\|/g, "或").replace(/;/g, "或");
+    s = s.replace(/\s+/g, "");
+    s = s.replace(/or/g, "或");
+
+    let out = "";
+    let parenLevel = 0;
+    for (const ch of s) {
+      if (ch === "(") parenLevel++;
+      else if (ch === ")") parenLevel = Math.max(0, parenLevel - 1);
+      if (ch === "," && parenLevel === 0) out += "或";
+      else out += ch;
+    }
+    return out;
+  }
+
+  function parseStrToVal(s, isKoTsumo) {
+    let t = String(s || "").trim().replace(/[()]/g, "");
+    if (!t) throw new Error("Empty");
+    if (isKoTsumo) {
+      t = t.replace(/-/g, "/");
+      const parts = t.includes("/") ? t.split("/") : (t.includes(",") ? t.split(",") : null);
+      if (!parts || parts.length !== 2 || !/^\d+$/.test(parts[0]) || !/^\d+$/.test(parts[1])) {
+        throw new Error("Invalid tsumo format");
+      }
+      return [parseInt(parts[0], 10), parseInt(parts[1], 10)];
+    } else {
+      t = t.replace(/all$/i, "");
+      if (!/^\d+$/.test(t)) throw new Error("Invalid ron format");
+      return parseInt(t, 10);
+    }
+  }
+
+  function comparePts(a, b) {
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (a[0] !== b[0]) return a[0] - b[0];
+      return a[1] - b[1];
+    }
+    return a - b;
+  }
+
+  function parseAnswerToPtsSet(answerStr, allPts, isKoTsumo) {
+    const res = new Set();
+    if (!allPts || allPts.length === 0) return res;
+
+    const aliasNorm = String(answerStr || "").trim().toLowerCase().replace(/\s+/g, "");
+    if (["all", "0", "o", "ok", "〇"].includes(aliasNorm)) {
+      allPts.forEach(p => res.add(ptKey(p)));
+      return res;
+    }
+    if (["none", "x", "no", "✕"].includes(aliasNorm)) {
+      return res;
+    }
+
+    const normalized = normalizeStudentAnswer(answerStr);
+    const parts = normalized.split("或");
+    const maxPt = allPts[allPts.length - 1];
+
+    for (const rawPart of parts) {
+      const part = rawPart.trim();
+      if (!part) continue;
+      try {
+        if (part.startsWith(">=")) {
+          const val = parseStrToVal(part.slice(2), isKoTsumo);
+          if (comparePts(val, maxPt) === 0) {
+            res.add(ptKey(val));
+          } else {
+            for (const p of allPts) if (comparePts(p, val) >= 0) res.add(ptKey(p));
+          }
+        } else if (part.startsWith("<=")) {
+          const val = parseStrToVal(part.slice(2), isKoTsumo);
+          for (const p of allPts) if (comparePts(p, val) <= 0) res.add(ptKey(p));
+        } else if (part.startsWith(">")) {
+          const val = parseStrToVal(part.slice(1), isKoTsumo);
+          for (const p of allPts) if (comparePts(p, val) > 0) res.add(ptKey(p));
+        } else if (part.startsWith("<")) {
+          const val = parseStrToVal(part.slice(1), isKoTsumo);
+          for (const p of allPts) if (comparePts(p, val) < 0) res.add(ptKey(p));
+        } else if (part.includes("~")) {
+          const [startStr, endStr] = part.split("~");
+          const startVal = parseStrToVal(startStr, isKoTsumo);
+          const endVal = parseStrToVal(endStr, isKoTsumo);
+          for (const p of allPts) {
+            if (comparePts(p, startVal) >= 0 && comparePts(p, endVal) <= 0) res.add(ptKey(p));
+          }
+        } else {
+          const cleaned = part.replace(/^=+/, "");
+          const val = parseStrToVal(cleaned, isKoTsumo);
+          const k = ptKey(val);
+          if (allPts.some(p => ptKey(p) === k)) res.add(k);
+        }
+      } catch {
+        // Ignore unparseable segment, same as practice.py
+      }
+    }
+    return res;
+  }
+
+  function gradeExamAnswer(studentRaw, qObj) {
+    const norm = String(studentRaw || "").trim().toLowerCase().replace(/\s+/g, "");
+    const okAliases = ["all", "0", "o", "ok", "〇"];
+    const noAliases = ["none", "x", "no", "✕"];
+
+    const isStudentOk = okAliases.includes(norm);
+    const isCorrectOk = qObj.mergedCorrectStr === "〇";
+    const isStudentNo = noAliases.includes(norm);
+    const isCorrectNo = qObj.mergedCorrectStr === "✕";
+
+    if (isStudentOk && isCorrectOk) return true;
+    if (isStudentNo && isCorrectNo) return true;
+    if (isCorrectOk || isCorrectNo) return false;
+
+    const correctSet = parseAnswerToPtsSet(qObj.mergedCorrectStr, qObj.ptsList, qObj.isKoTsumo);
+    const studentSet = parseAnswerToPtsSet(studentRaw, qObj.ptsList, qObj.isKoTsumo);
+    if (correctSet.size !== studentSet.size) return false;
+    for (const k of correctSet) {
+      if (!studentSet.has(k)) return false;
+    }
+    return true;
+  }
+
+  // UI Helpers for Exam Mode
+  function setAppMode(mode) {
+    examState.viewMode = mode;
+    const isExam = mode === "exam";
+    $("calcView").classList.toggle("hidden", isExam);
+    $("calcHeaderActions").classList.toggle("hidden", isExam);
+    $("examView").classList.toggle("hidden", !isExam);
+    $("modeCalcBtn").classList.toggle("active", !isExam);
+    $("modeCalcBtn").setAttribute("aria-selected", String(!isExam));
+    $("modeExamBtn").classList.toggle("active", isExam);
+    $("modeExamBtn").setAttribute("aria-selected", String(isExam));
+    updateExamRunningDot();
+  }
+
+  function updateExamRunningDot() {
+    const active = examState.phase === "running" && !examState.isPractice;
+    $("examRunningDot").classList.toggle("hidden", !active);
+  }
+
+  function showExamPhase(phase) {
+    examState.phase = phase;
+    $("examStartPanel").classList.toggle("hidden", phase !== "start");
+    $("examLoadingPanel").classList.toggle("hidden", phase !== "loading");
+    $("examRunPanel").classList.toggle("hidden", phase !== "running");
+    $("examResultPanel").classList.toggle("hidden", phase !== "result");
+    updateExamRunningDot();
+  }
+
+  function stopExamTimer() {
+    if (examState.timerId) {
+      clearInterval(examState.timerId);
+      examState.timerId = null;
+    }
+  }
+
+  function updateExamTimerUI() {
+    if (examState.isPractice) {
+      $("examTimerText").textContent = "单题练习（不限时）";
+      $("examTimerText").className = "exam-timer tabular";
+      return;
+    }
+    const elapsed = (Date.now() - examState.examStartMs) / 1000;
+    const remaining = EXAM_TIME_LIMIT_SEC - elapsed;
+    const el = $("examTimerText");
+    if (remaining >= 0) {
+      el.textContent = `剩余 ${formatDurationMMSS(remaining)}`;
+      el.className = remaining <= 300 ? "exam-timer tabular warn" : "exam-timer tabular";
+    } else {
+      el.textContent = `已超时 ${formatDurationMMSS(-remaining)}`;
+      el.className = "exam-timer tabular over";
+    }
+  }
+
+  function startExamTimer() {
+    stopExamTimer();
+    updateExamTimerUI();
+    examState.timerId = setInterval(updateExamTimerUI, 1000);
+  }
+
+  async function beginFullExam(seedInput = null) {
+    stopExamTimer();
+    const token = ++examState.generationToken;
+    const seed = seedInput !== null ? seedInput : Math.floor(Date.now() / 1000);
+
+    examState.isPractice = false;
+    examState.seed = seed;
+    examState.questions = [];
+    examState.results = [];
+    examState.currentIndex = 0;
+    examState.quitConfirmArmed = false;
+    examState.practiceAnswered = false;
+
+    const rng = createSeededRng(seed);
+    const simplePlan = [0, 1, 2].map(() => ({ level: "simple", qType: rngChoice(rng, ["tsumo", "ron"]) }));
+    const modeA = rng() < 0.5;
+    const hardPlan = [0, 1].map(() => ({ level: "hard", qType: modeA ? "tsumo" : "ron" }));
+    const devilPlan = [{ level: "devil", qType: modeA ? "ron" : "tsumo" }];
+    const plan = simplePlan.concat(hardPlan, devilPlan);
+    rngShuffle(rng, plan);
+
+    showExamPhase("loading");
+    $("examLoadingTitle").textContent = "正在生成考卷 (0 / 6)…";
+    $("examLoadingSub").textContent = `种子 ${seed} · 正在筛选符合难度的终局局面`;
+
+    for (let i = 0; i < plan.length; i++) {
+      $("examLoadingTitle").textContent = `正在生成考卷 (${i + 1} / 6)…`;
+      $("examLoadingSub").textContent = `第 ${i + 1} 题：${EXAM_DIFF_LABEL[plan[i].level]} (${plan[i].qType === "tsumo" ? "自摸" : "荣和"})`;
+      const qObj = await generateQuestionAsync(rng, plan[i].level, plan[i].qType, token, examState.variant);
+      if (!qObj || token !== examState.generationToken) return;
+      examState.questions.push(qObj);
+    }
+
+    examState.examStartMs = Date.now();
+    examState.questionStartMs = Date.now();
+    showExamPhase("running");
+    startExamTimer();
+    renderCurrentExamQuestion();
+  }
+
+  async function beginSinglePractice(level) {
+    stopExamTimer();
+    const token = ++examState.generationToken;
+    const seed = Math.floor(Date.now() / 1000) ^ (Math.floor(Math.random() * 100000));
+    const rng = createSeededRng(seed);
+    const qType = rngChoice(rng, ["tsumo", "ron"]);
+
+    examState.isPractice = true;
+    examState.practiceLevel = level;
+    examState.seed = seed;
+    examState.questions = [];
+    examState.results = [];
+    examState.currentIndex = 0;
+    examState.quitConfirmArmed = false;
+    examState.practiceAnswered = false;
+
+    showExamPhase("loading");
+    $("examLoadingTitle").textContent = `正在生成${EXAM_DIFF_LABEL[level]}练习题…`;
+    $("examLoadingSub").textContent = qType === "tsumo" ? "题型：自摸条件" : "题型：荣和条件";
+
+    const qObj = await generateQuestionAsync(rng, level, qType, token, examState.variant);
+    if (!qObj || token !== examState.generationToken) return;
+    examState.questions = [qObj];
+    examState.questionStartMs = Date.now();
+    showExamPhase("running");
+    updateExamTimerUI();
+    renderCurrentExamQuestion();
+  }
+
+  function renderCurrentExamQuestion() {
+    const qObj = examState.questions[examState.currentIndex];
+    if (!qObj) return;
+    const sc = qObj.scenario;
+    const rules = sc.rules;
+    const total = examState.questions.length;
+
+    examState.quitConfirmArmed = false;
+    examState.practiceAnswered = false;
+    $("btnQuitExam").textContent = examState.isPractice ? "返回首页" : "退出考试";
+    $("btnConfirmQuitExam").classList.add("hidden");
+
+    if (examState.isPractice) {
+      $("examStepLabel").textContent = "单题热身";
+      $("examProgressTrack").classList.add("hidden");
+      $("examSeedBadge").textContent = "即时判分";
+    } else {
+      $("examStepLabel").textContent = `第 ${examState.currentIndex + 1} / ${total} 题`;
+      $("examProgressTrack").classList.remove("hidden");
+      $("examProgressFill").style.width = `${(examState.currentIndex / total) * 100}%`;
+      $("examSeedBadge").textContent = `种子: ${examState.seed}`;
+    }
+
+    const diffBadge = $("examDiffBadge");
+    diffBadge.className = `diff-badge diff-${qObj.level}`;
+    diffBadge.textContent = examState.isPractice
+      ? `${EXAM_DIFF_LABEL[qObj.level]}题`
+      : `${EXAM_DIFF_LABEL[qObj.level]} · ${qObj.points} 分`;
+
+    $("examRuleTitle").textContent = sc.variant === "saikouisen"
+      ? `规则：${rules.name} (${sc.rulesetName}) · 限 50 符及以内`
+      : `规则：${rules.name} (${sc.rulesetName})`;
+    $("examDepositRuleBadge").textContent = rules.deposit_final_draw_recipient === "unclaimed"
+      ? "流局供托: 流失"
+      : "流局供托: 归一位";
+
+    const pills = [
+      `<span class="exam-meta-pill">顺位马 <strong class="tabular">${rules.placement_pts.join("/")}</strong></span>`,
+      `<span class="exam-meta-pill">起始点 <strong class="tabular">${rules.starting_pts}</strong></span>`,
+      `<span class="exam-meta-pill">亲家 <strong>选手 ${sc.oya} (${WINDS[sc.oya]})</strong></span>`,
+      `<span class="exam-meta-pill pill-alert">本场 <strong class="tabular">${sc.honba}</strong></span>`,
+      `<span class="exam-meta-pill pill-alert">场上供托 <strong class="tabular">${sc.deposit}</strong> <span class="pill-sub">(${sc.deposit * 1000} 点)</span></span>`,
+      `<span class="exam-meta-pill pill-alert">切上满贯 <strong>${rules.kiriage_mangan ? "有" : "无"}</strong></span>`
+    ];
+    $("examMetaPills").innerHTML = pills.join("");
+
+    const askScore = sc.ptsInHand[sc.playerToAsk];
+    const rowsHtml = [0, 1, 2, 3].map(i => {
+      const isAsk = i === sc.playerToAsk;
+      const isTarget = qObj.targetPlayer === i;
+      const isOya = i === sc.oya;
+      const diff = sc.ptsInHand[i] - askScore;
+      const diffStr = i === sc.playerToAsk ? "0 (基准)" : (diff > 0 ? `+${diff}` : String(diff));
+      const trCls = isAsk ? "row-ask" : (isTarget ? "row-target" : "");
+      const tags = [];
+      if (isOya) tags.push('<span class="role-tag role-oya">亲</span>');
+      if (isAsk) tags.push('<span class="role-tag role-ask">提问对象</span>');
+      if (isTarget) tags.push('<span class="role-tag role-target">放铳对象</span>');
+      return `
+        <tr class="${trCls}">
+          <td>
+            <div class="seat-chip">
+              <span class="mini-wind ${isOya ? "is-oya" : ""}">${WINDS[i]}</span>
+              <span>选手 ${i}</span>
+              ${tags.join("")}
+            </div>
+          </td>
+          <td class="tabular">${sc.startPts[i] >= 0 ? "+" : ""}${sc.startPts[i].toFixed(1)}</td>
+          <td class="tabular">${sc.ptsInHand[i]}</td>
+          <td class="tabular">${diffStr}</td>
+          <td class="tabular"><strong>${sc.currentTotalPts[i] >= 0 ? "+" : ""}${sc.currentTotalPts[i].toFixed(1)}</strong></td>
+          <td class="tabular">${sc.currentRank[i]} 位</td>
+        </tr>
+      `;
+    }).join("");
+    $("examSeatTableBody").innerHTML = rowsHtml;
+
+    const isSaikouisen = sc.variant === "saikouisen";
+    $("examCheatDetails").classList.toggle("hidden", isSaikouisen);
+    if (!isSaikouisen) {
+      const cheat = getHighFuCheatSheet(sc.playerToAsk, sc.oya, qObj.isTsumo);
+      $("examCheatTitle").textContent = cheat.title;
+      $("examCheatBody").innerHTML = cheat.rows.map(r => `
+        <tr>
+          <td><strong>${r.fu}符</strong></td>
+          <td class="tabular">${r.c1}</td>
+          <td class="tabular">${r.c2}</td>
+        </tr>
+      `).join("");
+    }
+
+    $("examQuestionPrompt").textContent = qObj.questionStr;
+    const input = $("examAnswerInput");
+    input.value = "";
+    input.disabled = false;
+    input.placeholder = qObj.isKoTsumo
+      ? "例如: (300,500) 或 >=1300/2600 或 o / x"
+      : (qObj.isTsumo ? "例如: >=1000 或 >=1000 all 或 o / x" : "例如: 2000~3900, >=12000 或 o / x");
+    $("examAnswerError").classList.add("hidden");
+    $("btnSubmitExamAnswer").disabled = false;
+    $("btnSubmitExamAnswer").textContent = examState.isPractice
+      ? "提交查看答案"
+      : (examState.currentIndex === total - 1 ? "提交并查看成绩" : "提交本题");
+    $("practiceFeedback").classList.add("hidden");
+    $("examAnswerTypeHint").textContent = qObj.isKoTsumo ? "子家自摸 · 按 Enter 提交" : (qObj.isTsumo ? "亲家自摸 · 按 Enter 提交" : "荣和条件 · 按 Enter 提交");
+
+    setTimeout(() => {
+      if (examState.viewMode === "exam" && examState.phase === "running") input.focus();
+    }, 50);
+  }
+
+  function submitExamAnswer() {
+    if (examState.phase !== "running") return;
+    if (examState.isPractice && examState.practiceAnswered) return;
+
+    const input = $("examAnswerInput");
+    const raw = input.value;
+    if (raw.trim() === "") {
+      $("examAnswerError").classList.remove("hidden");
+      input.focus();
+      return;
+    }
+    $("examAnswerError").classList.add("hidden");
+
+    const qObj = examState.questions[examState.currentIndex];
+    const timeTaken = (Date.now() - examState.questionStartMs) / 1000;
+    const isCorrect = gradeExamAnswer(raw, qObj);
+
+    if (examState.isPractice) {
+      examState.practiceAnswered = true;
+      input.disabled = true;
+      $("btnSubmitExamAnswer").disabled = true;
+      const fb = $("practiceFeedback");
+      fb.classList.remove("hidden", "is-ok", "is-bad");
+      fb.classList.add(isCorrect ? "is-ok" : "is-bad");
+      $("practiceFeedbackTitle").textContent = isCorrect ? "回答正确" : "答案不完全正确";
+      $("practiceFeedbackBody").innerHTML = `
+        <div>正确答案：<strong class="tabular">${escapeHtml(qObj.correctAnswerStrFull)}</strong></div>
+        <div style="margin-top:4px; opacity:0.85;">你的答案：${escapeHtml(raw)} · 本题用时 ${timeTaken.toFixed(1)} 秒</div>
+      `;
+      return;
+    }
+
+    examState.results.push({
+      questionStr: qObj.questionStr,
+      studentAnswerRaw: raw,
+      correctAnswerStr: qObj.correctAnswerStrFull,
+      isCorrect,
+      difficulty: qObj.level,
+      points: qObj.points,
+      timeTaken
+    });
+
+    if (examState.currentIndex + 1 < examState.questions.length) {
+      examState.currentIndex++;
+      examState.questionStartMs = Date.now();
+      renderCurrentExamQuestion();
+    } else {
+      examState.totalElapsedSec = (Date.now() - examState.examStartMs) / 1000;
+      stopExamTimer();
+      renderExamResults();
+      showExamPhase("result");
+    }
+  }
+
+  function renderExamResults() {
+    const res = examState.results;
+    const overtime = Math.max(0, examState.totalElapsedSec - EXAM_TIME_LIMIT_SEC);
+    const penalty = overtime > 0 ? Math.ceil(overtime / 15) : 0;
+
+    const simpleOk = res.filter(r => r.isCorrect && r.difficulty === "simple").length;
+    const hardOk = res.filter(r => r.isCorrect && r.difficulty === "hard").length;
+    const devilOk = res.filter(r => r.isCorrect && r.difficulty === "devil").length;
+
+    const simpleScore = simpleOk * EXAM_DIFF_POINTS.simple;
+    const hardScore = hardOk * EXAM_DIFF_POINTS.hard;
+    const devilScore = devilOk * EXAM_DIFF_POINTS.devil;
+    const baseScore = simpleScore + hardScore + devilScore;
+    const finalScore = baseScore - penalty;
+
+    const finalEl = $("resFinalScore");
+    finalEl.textContent = String(finalScore);
+    finalEl.classList.toggle("low", finalScore < 60);
+
+    $("resBaseScore").textContent = `${baseScore} / 100`;
+    $("resTotalTime").textContent = formatDurationCN(examState.totalElapsedSec);
+    $("resPenaltyWrap").classList.toggle("hidden", penalty <= 0);
+    $("resPenalty").textContent = `-${penalty} 分 (超时 ${formatDurationCN(overtime)})`;
+
+    $("resSimpleCount").textContent = `${simpleOk} / 3`;
+    $("resSimpleScore").textContent = `得分 ${simpleScore} / 30`;
+    $("resHardCount").textContent = `${hardOk} / 2`;
+    $("resHardScore").textContent = `得分 ${hardScore} / 40`;
+    $("resDevilCount").textContent = `${devilOk} / 1`;
+    $("resDevilScore").textContent = `得分 ${devilScore} / 30`;
+    const modeLabel = examState.variant === "saikouisen" ? "最高位战限定 (SK · ≤50符)" : "通用练习 (全规则)";
+    $("resSeedVal").textContent = `${examState.seed}（${modeLabel}）`;
+
+    const hasWrong = res.some(r => !r.isCorrect);
+    examState.reviewFilter = hasWrong ? "wrong" : "all";
+    renderExamReviewList();
+  }
+
+  function renderExamReviewList() {
+    const filter = examState.reviewFilter;
+    document.querySelectorAll("#resReviewTabs [data-review]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.review === filter);
+    });
+
+    const items = examState.results
+      .map((r, idx) => ({ ...r, idx }))
+      .filter(r => (filter === "wrong" ? !r.isCorrect : true));
+
+    const wrongCount = examState.results.filter(r => !r.isCorrect).length;
+    $("resReviewTitle").textContent = filter === "wrong"
+      ? `错题回顾 (${wrongCount})`
+      : `全部题目复盘 (${examState.results.length})`;
+
+    if (items.length === 0) {
+      $("resReviewList").innerHTML = `<div style="text-align:center; padding:18px; color:var(--ok); font-weight:600;">全部答对，没有错题。</div>`;
+      return;
+    }
+
+    $("resReviewList").innerHTML = items.map(r => `
+      <div class="review-item ${r.isCorrect ? "is-right" : "is-wrong"}">
+        <div class="review-item-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong>第 ${r.idx + 1} 题</strong>
+            <span class="diff-badge diff-${r.difficulty}">${EXAM_DIFF_LABEL[r.difficulty]} · ${r.points} 分</span>
+            <span class="badge ${r.isCorrect ? "badge-ok" : "badge-bad"}">${r.isCorrect ? "正确" : "错误"}</span>
+          </div>
+          <span style="font-size:12px; color:var(--text-muted);" class="tabular">用时 ${r.timeTaken.toFixed(1)} 秒</span>
+        </div>
+        <div class="review-item-q">${escapeHtml(r.questionStr)}</div>
+        <div class="review-ans-grid">
+          <div class="review-ans-box">
+            <div class="review-ans-label">你的答案</div>
+            <div class="tabular">${escapeHtml(r.studentAnswerRaw)}</div>
+          </div>
+          <div class="review-ans-box">
+            <div class="review-ans-label">正确答案</div>
+            <div class="tabular"><strong>${escapeHtml(r.correctAnswerStr)}</strong></div>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function copyPlainText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(okMsg),
+        () => fallbackCopy(text, okMsg)
+      );
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(okMsg);
+    } catch {
+      showToast("复制失败，请手动选中");
+    }
+    document.body.removeChild(ta);
+  }
+
+  // Exam Event Listeners
+  $("modeCalcBtn").addEventListener("click", () => setAppMode("calc"));
+  $("modeExamBtn").addEventListener("click", () => setAppMode("exam"));
+
+  $("examVariantSwitch").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-variant]");
+    if (!btn) return;
+    examState.variant = btn.dataset.variant;
+    document.querySelectorAll("#examVariantSwitch [data-variant]").forEach(b => {
+      const active = b.dataset.variant === examState.variant;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    $("examHeroDesc").textContent = examState.variant === "saikouisen"
+      ? "规则固定为最高位战（SK），限定 50 符及以内（不含 70/90/110 高符数），共 6 题打乱顺序。全部作答完成后统一评分并支持种子复盘。"
+      : "随机抽取规则集（不含 CUS）与终局局面，共 6 题打乱顺序。全部作答完成后统一评分并支持种子复盘。";
+  });
+
+  $("btnStartExam").addEventListener("click", () => beginFullExam(null));
+
+  $("btnReplayExam").addEventListener("click", () => {
+    const raw = $("examSeedInput").value.trim();
+    if (!/^\d+$/.test(raw)) {
+      showToast("请输入有效的数字种子");
+      $("examSeedInput").focus();
+      return;
+    }
+    beginFullExam(parseInt(raw, 10));
+  });
+
+  $("examSeedInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("btnReplayExam").click();
+  });
+
+  $("btnPracticeSimple").addEventListener("click", () => beginSinglePractice("simple"));
+  $("btnPracticeHard").addEventListener("click", () => beginSinglePractice("hard"));
+  $("btnPracticeDevil").addEventListener("click", () => beginSinglePractice("devil"));
+
+  $("btnQuitExam").addEventListener("click", () => {
+    if (examState.isPractice) {
+      examState.generationToken++;
+      stopExamTimer();
+      showExamPhase("start");
+      return;
+    }
+    examState.quitConfirmArmed = !examState.quitConfirmArmed;
+    $("btnQuitExam").textContent = examState.quitConfirmArmed ? "取消" : "退出考试";
+    $("btnConfirmQuitExam").classList.toggle("hidden", !examState.quitConfirmArmed);
+  });
+
+  $("btnConfirmQuitExam").addEventListener("click", () => {
+    examState.generationToken++;
+    stopExamTimer();
+    examState.quitConfirmArmed = false;
+    showExamPhase("start");
+    showToast("已退出本次考试");
+  });
+
+  $("btnSubmitExamAnswer").addEventListener("click", submitExamAnswer);
+  $("examAnswerInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") submitExamAnswer();
+  });
+
+  $("examQuickChips").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-insert]");
+    if (!btn) return;
+    const input = $("examAnswerInput");
+    if (input.disabled) return;
+    const token = btn.dataset.insert;
+    if (token === "o" || token === "x") {
+      input.value = token;
+    } else {
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, start) + token + input.value.slice(end);
+      const pos = start + token.length;
+      input.setSelectionRange(pos, pos);
+    }
+    input.focus();
+  });
+
+  $("btnPracticeNext").addEventListener("click", () => beginSinglePractice(examState.practiceLevel));
+  $("btnPracticeBack").addEventListener("click", () => {
+    stopExamTimer();
+    showExamPhase("start");
+  });
+
+  $("btnResultBackHome").addEventListener("click", () => showExamPhase("start"));
+  $("btnResultNewExam").addEventListener("click", () => beginFullExam(null));
+  $("btnCopyExamSeed").addEventListener("click", () => {
+    if (examState.seed !== null) copyPlainText(String(examState.seed), `已复制种子 ${examState.seed}`);
+  });
+  $("btnReplayThisSeed").addEventListener("click", () => {
+    if (examState.seed !== null) beginFullExam(examState.seed);
+  });
+
+  $("resReviewTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-review]");
+    if (!btn) return;
+    examState.reviewFilter = btn.dataset.review;
+    renderExamReviewList();
+  });
+
+  // Initial boot
+  initRulesetSelect();
+  renderControls();
+  renderSeats();
+  computeAndRenderResults();
+})();
+</script>
+</body>
+</html>
