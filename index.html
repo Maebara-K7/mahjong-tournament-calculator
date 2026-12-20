@@ -1487,6 +1487,91 @@
     margin-bottom: 16px;
   }
 
+  .exam-nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .exam-q-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .exam-q-pill {
+    min-width: 34px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .exam-q-pill:hover {
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .exam-q-pill.answered {
+    background: var(--ok-soft);
+    border-color: #b7e4c7;
+    color: var(--ok);
+  }
+
+  .exam-q-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .exam-nav-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .exam-nav-left {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .exam-submit-confirm {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    color: var(--warn);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
   .exam-progress-fill {
     height: 100%;
     background: var(--accent);
@@ -1989,7 +2074,7 @@
       <div class="brand-mark">立</div>
       <div>
         <div class="brand-title">立直麻将终局条件计算器</div>
-        <div class="brand-sub">支持拖拽换座 · 实时计算自摸 / 荣和 / 防铳 / 被自摸 / 流局条件</div>
+        <div class="brand-sub">支持拖拽换座 · 实时计算自摸 / 荣和 / 放铳 / 被自摸 / 流局条件</div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -2001,7 +2086,7 @@
       </div>
       <div class="topbar-actions" id="calcHeaderActions">
         <button type="button" class="btn btn-sm" id="btnLoadExample">载入 SK 示例</button>
-        <button type="button" class="btn btn-sm" id="btnResetHand">新半庄重置手牌</button>
+        <button type="button" class="btn btn-sm" id="btnResetHand">新半庄重置持点</button>
         <button type="button" class="btn btn-sm btn-primary" id="btnCopyText">复制结果文本</button>
       </div>
     </div>
@@ -2110,7 +2195,7 @@
       <div class="card-body">
         <div class="swap-toolbar">
           <span>点风牌可设为亲家</span>
-          <label class="toggle-pill" title="关闭后拖拽会连同手牌点数与立直状态一起交换">
+          <label class="toggle-pill" title="关闭后拖拽会连同持点与立直状态一起交换">
             <input type="checkbox" id="swapStartOnly" checked />
             <span>拖拽仅换起始分与玩家</span>
           </label>
@@ -2240,6 +2325,11 @@
       <div class="exam-progress-fill" id="examProgressFill" style="width:0%"></div>
     </div>
 
+    <div class="exam-nav-bar hidden" id="examNavBar">
+      <div class="exam-q-pills" id="examQPills" role="navigation" aria-label="题号导航"></div>
+      <span style="font-size:12px; color:var(--text-muted);" id="examAnsweredSummary">已作答 0 / 6 题</span>
+    </div>
+
     <div class="stack">
       <!-- Scenario Card -->
       <div class="card">
@@ -2255,7 +2345,7 @@
                 <tr>
                   <th>座位</th>
                   <th>起始累计分</th>
-                  <th>手牌点数</th>
+                  <th>持点</th>
                   <th>相对点差</th>
                   <th>当前总分</th>
                   <th>顺位</th>
@@ -2310,6 +2400,22 @@
 
           <div class="exam-format-hint" id="examFormatHint">
             格式提示：全部可以填 <code>o</code> 或 <code>〇</code>，不可填 <code>x</code> 或 <code>✕</code>；不连续条件用 <code>,</code>、<code>;</code>、<code>或</code> 或 <code>or</code> 分隔；闭区间用 <code>~</code>（如 <code>2000~3900, &gt;=12000</code>）；子家自摸写 <code>300/500</code> 或 <code>(300,500)</code>；亲家自摸写 <code>&gt;=1000</code> 或 <code>&gt;=1000 all</code>。
+          </div>
+
+          <div class="exam-nav-actions hidden" id="examNavActions">
+            <div class="exam-nav-left">
+              <button type="button" class="btn btn-sm" id="btnExamPrev">← 上一题</button>
+              <button type="button" class="btn btn-sm" id="btnExamNext">下一题 →</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnExamFinish">交卷并查看成绩</button>
+          </div>
+
+          <div class="exam-submit-confirm hidden" id="examSubmitConfirm">
+            <span id="examSubmitConfirmText">还有题目未作答，确认现在交卷吗？</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-sm" id="btnExamCancelFinish">继续作答</button>
+              <button type="button" class="btn btn-sm btn-warn" id="btnExamConfirmFinish">确认交卷</button>
+            </div>
           </div>
 
           <div class="practice-feedback hidden" id="practiceFeedback">
@@ -3482,7 +3588,7 @@
               <input class="input tabular" style="height:32px;" type="number" step="0.1" data-field="startPts" data-idx="${idx}" value="${seat.startPts}" />
             </div>
             <div>
-              <label class="field-label">手牌点数</label>
+              <label class="field-label">持点</label>
               <input class="input tabular" style="height:32px;" type="number" step="100" data-field="handPts" data-idx="${idx}" value="${seat.handPts}" />
             </div>
             <button type="button" class="riichi-btn ${seat.riichi ? "active" : ""}" data-action="toggle-riichi" data-idx="${idx}">
@@ -3683,7 +3789,7 @@
           <span class="rank-tag r${Math.min(4, currentRank[i])}">${currentRank[i]}位</span>
         </div>
         <div class="standing-tile-score tabular">${(currentPts[i] >= 0 ? "+" : "") + currentPts[i].toFixed(1)}</div>
-        <div class="standing-tile-sub tabular">手牌 ${ptsInHand[i]}${riichiStatus[i] ? " · 立直" : ""}</div>
+        <div class="standing-tile-sub tabular">持点 ${ptsInHand[i]}${riichiStatus[i] ? " · 立直" : ""}</div>
       </div>
     `).join("");
 
@@ -3693,7 +3799,7 @@
 
     if (hasNegError) {
       valBar.className = "validation-bar error";
-      valBar.innerHTML = `<span>当前规则不允许负分继续对局，请检查手牌点数。</span>`;
+      valBar.innerHTML = `<span>当前规则不允许负分继续对局，请检查持点。</span>`;
       $("resultsContainer").innerHTML = `<div class="empty-state">存在负分玩家且当前规则（${escapeHtml(ruleset.name)}）击飞即终局，暂不计算后续条件。</div>`;
       lastPlainTextReport = "";
       return;
@@ -3702,7 +3808,7 @@
     if (isAutoDeductNeeded) {
       valBar.className = "validation-bar warn";
       valBar.innerHTML = `
-        <span class="tabular">手牌总和正好等于 ${expectedTotal}，但有 ${numRiichi} 位玩家已立直（未扣棒）。</span>
+        <span class="tabular">持点总和正好等于 ${expectedTotal}，但有 ${numRiichi} 位玩家已立直（未扣棒）。</span>
         <button type="button" class="btn btn-sm btn-warn" id="btnAutoDeductRiichi">自动扣除立直棒</button>
       `;
       const btnDeduct = $("btnAutoDeductRiichi");
@@ -3722,10 +3828,10 @@
       valBar.innerHTML = `<span class="tabular">点数正常 · 自动供托 ${deposit}${numRiichi > 0 ? ` + 立直 ${numRiichi}` : ""}</span>`;
     } else if (rawRemaining < 0) {
       valBar.className = "validation-bar error";
-      valBar.innerHTML = `<span class="tabular">总点数超出 ${-rawRemaining} 点（手牌 + 立直 > ${expectedTotal}）</span>`;
+      valBar.innerHTML = `<span class="tabular">总点数超出 ${-rawRemaining} 点（持点 + 立直 > ${expectedTotal}）</span>`;
     } else {
       valBar.className = "validation-bar error";
-      valBar.innerHTML = `<span class="tabular">差额不是 1000 的整数倍（剩余 ${rawRemaining} 点），请核对手牌点数。</span>`;
+      valBar.innerHTML = `<span class="tabular">差额不是 1000 的整数倍（剩余 ${rawRemaining} 点），请核对持点。</span>`;
     }
 
     // Generate possible points
@@ -4063,7 +4169,7 @@
     renderControls();
     renderSeats();
     computeAndRenderResults();
-    showToast(`手牌已重置为起始点 ${startPts}`);
+    showToast(`持点已重置为起始点 ${startPts}`);
   });
 
   $("btnCopyText").addEventListener("click", async () => {
@@ -4108,6 +4214,8 @@
     practiceLevel: "simple",
     seed: null,
     questions: [],           // prepared question objects
+    answers: [],             // saved draft answers per question
+    timeSpentSec: [],        // accumulated time per question (seconds)
     currentIndex: 0,
     results: [],
     examStartMs: 0,
@@ -4633,6 +4741,8 @@
     examState.isPractice = false;
     examState.seed = seed;
     examState.questions = [];
+    examState.answers = [];
+    examState.timeSpentSec = [];
     examState.results = [];
     examState.currentIndex = 0;
     examState.quitConfirmArmed = false;
@@ -4652,12 +4762,14 @@
 
     for (let i = 0; i < plan.length; i++) {
       $("examLoadingTitle").textContent = `正在生成考卷 (${i + 1} / 6)…`;
-      $("examLoadingSub").textContent = `第 ${i + 1} 题：${EXAM_DIFF_LABEL[plan[i].level]} (${plan[i].qType === "tsumo" ? "自摸" : "荣和"})`;
+      $("examLoadingSub").textContent = `种子 ${seed} · 正在随机抽取并校验题目 (${i + 1} / 6)`;
       const qObj = await generateQuestionAsync(rng, plan[i].level, plan[i].qType, token, examState.variant);
       if (!qObj || token !== examState.generationToken) return;
       examState.questions.push(qObj);
     }
 
+    examState.answers = new Array(examState.questions.length).fill("");
+    examState.timeSpentSec = new Array(examState.questions.length).fill(0);
     examState.examStartMs = Date.now();
     examState.questionStartMs = Date.now();
     showExamPhase("running");
@@ -4676,6 +4788,8 @@
     examState.practiceLevel = level;
     examState.seed = seed;
     examState.questions = [];
+    examState.answers = [];
+    examState.timeSpentSec = [];
     examState.results = [];
     examState.currentIndex = 0;
     examState.quitConfirmArmed = false;
@@ -4692,6 +4806,89 @@
     showExamPhase("running");
     updateExamTimerUI();
     renderCurrentExamQuestion();
+  }
+
+  function saveCurrentDraftAndTime() {
+    if (examState.isPractice || examState.phase !== "running") return;
+    const idx = examState.currentIndex;
+    if (idx < 0 || idx >= examState.questions.length) return;
+    const input = $("examAnswerInput");
+    if (input) examState.answers[idx] = input.value;
+    if (examState.questionStartMs > 0) {
+      examState.timeSpentSec[idx] = (examState.timeSpentSec[idx] || 0) + (Date.now() - examState.questionStartMs) / 1000;
+      examState.questionStartMs = Date.now();
+    }
+  }
+
+  function renderExamNavBar() {
+    const bar = $("examNavBar");
+    if (examState.isPractice) {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+    const total = examState.questions.length;
+    const answeredCount = examState.answers.filter(a => String(a || "").trim() !== "").length;
+    $("examAnsweredSummary").textContent = `已作答 ${answeredCount} / ${total} 题`;
+    $("examProgressFill").style.width = `${(answeredCount / total) * 100}%`;
+
+    $("examQPills").innerHTML = examState.questions.map((_, i) => {
+      const isActive = i === examState.currentIndex;
+      const isAns = String(examState.answers[i] || "").trim() !== "";
+      const cls = isActive ? "exam-q-pill active" : (isAns ? "exam-q-pill answered" : "exam-q-pill");
+      return `<button type="button" class="${cls}" data-gotoq="${i}" title="跳转到第 ${i + 1} 题">${i + 1}${isAns && !isActive ? " ✓" : ""}</button>`;
+    }).join("");
+
+    const prevBtn = $("btnExamPrev");
+    const nextBtn = $("btnExamNext");
+    if (prevBtn) prevBtn.disabled = examState.currentIndex === 0;
+    if (nextBtn) nextBtn.disabled = examState.currentIndex === total - 1;
+  }
+
+  function goToExamQuestion(targetIdx) {
+    if (examState.isPractice || examState.phase !== "running") return;
+    if (targetIdx < 0 || targetIdx >= examState.questions.length) return;
+    if (targetIdx === examState.currentIndex) return;
+    saveCurrentDraftAndTime();
+    examState.currentIndex = targetIdx;
+    examState.questionStartMs = Date.now();
+    $("examSubmitConfirm").classList.add("hidden");
+    renderCurrentExamQuestion();
+  }
+
+  function requestFinishExam() {
+    if (examState.isPractice || examState.phase !== "running") return;
+    saveCurrentDraftAndTime();
+    const blankCount = examState.answers.filter(a => String(a || "").trim() === "").length;
+    if (blankCount > 0) {
+      $("examSubmitConfirmText").textContent = `还有 ${blankCount} 题未作答，确认现在交卷吗？未作答题目将计为错误。`;
+      $("examSubmitConfirm").classList.remove("hidden");
+      return;
+    }
+    finishFullExam();
+  }
+
+  function finishFullExam() {
+    saveCurrentDraftAndTime();
+    $("examSubmitConfirm").classList.add("hidden");
+    examState.results = examState.questions.map((qObj, i) => {
+      const raw = String(examState.answers[i] || "");
+      const trimmed = raw.trim();
+      const isCorrect = trimmed !== "" ? gradeExamAnswer(raw, qObj) : false;
+      return {
+        questionStr: qObj.questionStr,
+        studentAnswerRaw: trimmed !== "" ? raw : "(未作答)",
+        correctAnswerStr: qObj.correctAnswerStrFull,
+        isCorrect,
+        difficulty: qObj.level,
+        points: qObj.points,
+        timeTaken: examState.timeSpentSec[i] || 0
+      };
+    });
+    examState.totalElapsedSec = (Date.now() - examState.examStartMs) / 1000;
+    stopExamTimer();
+    renderExamResults();
+    showExamPhase("result");
   }
 
   function renderCurrentExamQuestion() {
@@ -4713,15 +4910,17 @@
     } else {
       $("examStepLabel").textContent = `第 ${examState.currentIndex + 1} / ${total} 题`;
       $("examProgressTrack").classList.remove("hidden");
-      $("examProgressFill").style.width = `${(examState.currentIndex / total) * 100}%`;
       $("examSeedBadge").textContent = `种子: ${examState.seed}`;
     }
 
     const diffBadge = $("examDiffBadge");
-    diffBadge.className = `diff-badge diff-${qObj.level}`;
-    diffBadge.textContent = examState.isPractice
-      ? `${EXAM_DIFF_LABEL[qObj.level]}题`
-      : `${EXAM_DIFF_LABEL[qObj.level]} · ${qObj.points} 分`;
+    if (examState.isPractice) {
+      diffBadge.classList.remove("hidden");
+      diffBadge.className = `diff-badge diff-${qObj.level}`;
+      diffBadge.textContent = `${EXAM_DIFF_LABEL[qObj.level]}题`;
+    } else {
+      diffBadge.classList.add("hidden");
+    }
 
     $("examRuleTitle").textContent = sc.variant === "saikouisen"
       ? `规则：${rules.name} (${sc.rulesetName}) · 限 50 符及以内`
@@ -4789,18 +4988,25 @@
 
     $("examQuestionPrompt").textContent = qObj.questionStr;
     const input = $("examAnswerInput");
-    input.value = "";
+    input.value = examState.isPractice ? "" : (examState.answers[examState.currentIndex] || "");
     input.disabled = false;
     input.placeholder = qObj.isKoTsumo
       ? "例如: (300,500) 或 >=1300/2600 或 o / x"
       : (qObj.isTsumo ? "例如: >=1000 或 >=1000 all 或 o / x" : "例如: 2000~3900, >=12000 或 o / x");
     $("examAnswerError").classList.add("hidden");
+    $("examSubmitConfirm").classList.add("hidden");
     $("btnSubmitExamAnswer").disabled = false;
-    $("btnSubmitExamAnswer").textContent = examState.isPractice
-      ? "提交查看答案"
-      : (examState.currentIndex === total - 1 ? "提交并查看成绩" : "提交本题");
+    if (examState.isPractice) {
+      $("btnSubmitExamAnswer").textContent = "提交查看答案";
+      $("examNavActions").classList.add("hidden");
+      $("examAnswerTypeHint").textContent = qObj.isKoTsumo ? "子家自摸 · 按 Enter 提交" : (qObj.isTsumo ? "亲家自摸 · 按 Enter 提交" : "荣和条件 · 按 Enter 提交");
+    } else {
+      $("btnSubmitExamAnswer").textContent = examState.currentIndex === total - 1 ? "交卷" : "保存并下一题";
+      $("examNavActions").classList.remove("hidden");
+      $("examAnswerTypeHint").textContent = qObj.isKoTsumo ? "子家自摸 · 自动保存，交卷前可随时修改" : (qObj.isTsumo ? "亲家自摸 · 自动保存，交卷前可随时修改" : "荣和条件 · 自动保存，交卷前可随时修改");
+    }
     $("practiceFeedback").classList.add("hidden");
-    $("examAnswerTypeHint").textContent = qObj.isKoTsumo ? "子家自摸 · 按 Enter 提交" : (qObj.isTsumo ? "亲家自摸 · 按 Enter 提交" : "荣和条件 · 按 Enter 提交");
+    renderExamNavBar();
 
     setTimeout(() => {
       if (examState.viewMode === "exam" && examState.phase === "running") input.focus();
@@ -4839,25 +5045,16 @@
       return;
     }
 
-    examState.results.push({
-      questionStr: qObj.questionStr,
-      studentAnswerRaw: raw,
-      correctAnswerStr: qObj.correctAnswerStrFull,
-      isCorrect,
-      difficulty: qObj.level,
-      points: qObj.points,
-      timeTaken
-    });
+    examState.answers[examState.currentIndex] = raw;
+    examState.timeSpentSec[examState.currentIndex] = (examState.timeSpentSec[examState.currentIndex] || 0) + timeTaken;
+    examState.questionStartMs = Date.now();
+    renderExamNavBar();
 
     if (examState.currentIndex + 1 < examState.questions.length) {
       examState.currentIndex++;
-      examState.questionStartMs = Date.now();
       renderCurrentExamQuestion();
     } else {
-      examState.totalElapsedSec = (Date.now() - examState.examStartMs) / 1000;
-      stopExamTimer();
-      renderExamResults();
-      showExamPhase("result");
+      requestFinishExam();
     }
   }
 
@@ -5049,8 +5246,33 @@
       const pos = start + token.length;
       input.setSelectionRange(pos, pos);
     }
+    if (!examState.isPractice && examState.phase === "running") {
+      examState.answers[examState.currentIndex] = input.value;
+      $("examAnswerError").classList.add("hidden");
+      renderExamNavBar();
+    }
     input.focus();
   });
+
+  $("examAnswerInput").addEventListener("input", () => {
+    if (!examState.isPractice && examState.phase === "running") {
+      examState.answers[examState.currentIndex] = $("examAnswerInput").value;
+      if ($("examAnswerInput").value.trim() !== "") $("examAnswerError").classList.add("hidden");
+      renderExamNavBar();
+    }
+  });
+
+  $("examQPills").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-gotoq]");
+    if (!btn) return;
+    goToExamQuestion(Number(btn.dataset.gotoq));
+  });
+
+  $("btnExamPrev").addEventListener("click", () => goToExamQuestion(examState.currentIndex - 1));
+  $("btnExamNext").addEventListener("click", () => goToExamQuestion(examState.currentIndex + 1));
+  $("btnExamFinish").addEventListener("click", requestFinishExam);
+  $("btnExamCancelFinish").addEventListener("click", () => $("examSubmitConfirm").classList.add("hidden"));
+  $("btnExamConfirmFinish").addEventListener("click", finishFullExam);
 
   $("btnPracticeNext").addEventListener("click", () => beginSinglePractice(examState.practiceLevel));
   $("btnPracticeBack").addEventListener("click", () => {
