@@ -286,6 +286,155 @@
     grid-column: span 2;
   }
 
+  .seg-group-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--surface-subtle);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+
+  .seg-group-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    background: var(--surface-subtle);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+
+  .tb-order-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .tb-order-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .tb-order-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media (max-width: 520px) {
+    .tb-order-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  #tieResGroup .seg-btn,
+  #tbModeGroup .seg-btn {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tb-order-item {
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 6px 6px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: border-color 0.14s, background 0.14s, transform 0.12s, opacity 0.12s;
+  }
+
+  .tb-order-item:hover {
+    border-color: var(--accent-border);
+  }
+
+  .tb-order-item:active {
+    cursor: grabbing;
+  }
+
+  .tb-order-item.tb-dragging {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+
+  .tb-order-item.tb-drag-over {
+    border-color: var(--accent);
+    border-style: dashed;
+    background: var(--accent-soft);
+    transform: scale(1.03);
+  }
+
+  .tb-drag-grip {
+    font-size: 9px;
+    line-height: 1;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .tb-order-rank {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .tb-order-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .tb-order-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  .tb-arrow-btn {
+    width: 20px;
+    height: 18px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tb-arrow-btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .tb-arrow-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
   .stepper {
     display: flex;
     align-items: center;
@@ -1918,6 +2067,36 @@
               <button type="button" class="seg-btn goal-btn" data-goal="4">4位</button>
             </div>
           </div>
+
+          <div class="col-span-2">
+            <div class="label-row">
+              <label class="field-label">局内同分结算</label>
+              <span class="badge" id="tieResHint" style="font-size:10px;padding:0 5px;">跟随规则</span>
+            </div>
+            <div class="seg-group-3" id="tieResGroup">
+              <button type="button" class="seg-btn" data-tieres="">跟随规则</button>
+              <button type="button" class="seg-btn" data-tieres="split_points">同分平分</button>
+              <button type="button" class="seg-btn" data-tieres="seating">座位优先</button>
+            </div>
+          </div>
+
+          <div class="col-span-2">
+            <div class="label-row">
+              <label class="field-label">总分同分顺序</label>
+              <span class="badge" id="tbModeHint" style="font-size:10px;padding:0 5px;">默认先行有利</span>
+            </div>
+            <div class="seg-group-2" id="tbModeGroup">
+              <button type="button" class="seg-btn" data-tbmode="default">默认 (先行有利)</button>
+              <button type="button" class="seg-btn" data-tbmode="custom">自定义顺序</button>
+            </div>
+            <div class="tb-order-box hidden" id="tbOrderBox">
+              <div class="tb-order-head">
+                <span>拖动排序：越靠前同分越有利（也可用 ← / →）</span>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnTbSyncStart" style="padding:1px 6px;font-size:11px;">按起始分重排</button>
+              </div>
+              <div class="tb-order-list" id="tbOrderList"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2914,6 +3093,9 @@
       playerFilter: "all",
       otherPtsRaw: "",
       tiebreakerRaw: "",
+      tieResolutionOverride: "",
+      tiebreakerMode: "default",
+      tiebreakerOrder: [0, 1, 2, 3],
       seats: [
         { name: "玩家1", startPts: 9.5, handPts: 53200, riichi: 0 },
         { name: "玩家2", startPts: 67.0, handPts: -1300, riichi: 0 },
@@ -2930,6 +3112,11 @@
       const parsed = JSON.parse(raw);
       if (!parsed || !RULES[parsed.rulesetName] || !Array.isArray(parsed.seats) || parsed.seats.length !== 4) {
         return defaultState();
+      }
+      if (typeof parsed.tieResolutionOverride !== "string") parsed.tieResolutionOverride = "";
+      if (parsed.tiebreakerMode !== "custom") parsed.tiebreakerMode = "default";
+      if (!Array.isArray(parsed.tiebreakerOrder) || parsed.tiebreakerOrder.length !== 4) {
+        parsed.tiebreakerOrder = [0, 1, 2, 3];
       }
       return parsed;
     } catch {
@@ -3009,13 +3196,148 @@
     }
   }
 
+  function getEffectiveRuleset() {
+    const base = RULES[state.rulesetName];
+    if (!state.tieResolutionOverride) return base;
+    return { ...base, tie_resolution: state.tieResolutionOverride };
+  }
+
+  function renderTiebreakerOrder() {
+    const box = $("tbOrderBox");
+    const hint = $("tbModeHint");
+    const isCustom = state.tiebreakerMode === "custom";
+    const rawTb = parseNumberList(state.tiebreakerRaw);
+    const hasRawOverride = rawTb.length >= 4;
+
+    if (hint) {
+      if (hasRawOverride) {
+        hint.textContent = "进阶文本覆盖中";
+        hint.className = "badge badge-warn";
+      } else if (isCustom) {
+        hint.textContent = "已自定义顺序";
+        hint.className = "badge badge-accent";
+      } else {
+        hint.textContent = "默认先行有利";
+        hint.className = "badge";
+      }
+    }
+
+    if (!box) return;
+    box.classList.toggle("hidden", !isCustom);
+    if (!isCustom) return;
+
+    const order = state.tiebreakerOrder;
+    const listEl = $("tbOrderList");
+    listEl.innerHTML = order.map((seatIdx, pos) => {
+      const label = shortSeatLabel(seatIdx);
+      return `
+        <div class="tb-order-item" draggable="true" data-tbpos="${pos}">
+          <span class="tb-order-rank">优先 ${pos + 1}</span>
+          <span class="tb-order-name" title="${escapeHtml(seatLabel(seatIdx))}">${escapeHtml(label)}</span>
+          <span class="tb-drag-grip" aria-hidden="true">⋮⋮</span>
+          <div class="tb-order-btns">
+            <button type="button" class="tb-arrow-btn" data-tbmove="left" data-pos="${pos}" ${pos === 0 ? "disabled" : ""} title="优先级提高">←</button>
+            <button type="button" class="tb-arrow-btn" data-tbmove="right" data-pos="${pos}" ${pos === 3 ? "disabled" : ""} title="优先级降低">→</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    let tbDragFrom = null;
+    const moveTbItem = (fromPos, toPos) => {
+      if (fromPos === null || toPos === null || fromPos === toPos) return;
+      if (fromPos < 0 || fromPos > 3 || toPos < 0 || toPos > 3) return;
+      const arr = state.tiebreakerOrder.slice();
+      const [moved] = arr.splice(fromPos, 1);
+      arr.splice(toPos, 0, moved);
+      state.tiebreakerOrder = arr;
+      saveState();
+      renderTiebreakerOrder();
+      computeAndRenderResults();
+    };
+
+    listEl.querySelectorAll(".tb-order-item").forEach((item) => {
+      const pos = Number(item.dataset.tbpos);
+
+      item.addEventListener("dragstart", (e) => {
+        if (e.target && e.target.closest("button")) {
+          e.preventDefault();
+          return;
+        }
+        tbDragFrom = pos;
+        item.classList.add("tb-dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(pos));
+        }
+      });
+
+      item.addEventListener("dragend", () => {
+        tbDragFrom = null;
+        listEl.querySelectorAll(".tb-order-item").forEach(el => {
+          el.classList.remove("tb-dragging", "tb-drag-over");
+        });
+      });
+
+      item.addEventListener("dragover", (e) => {
+        if (tbDragFrom === null || tbDragFrom === pos) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        item.classList.add("tb-drag-over");
+      });
+
+      item.addEventListener("dragleave", () => {
+        item.classList.remove("tb-drag-over");
+      });
+
+      item.addEventListener("drop", (e) => {
+        e.preventDefault();
+        item.classList.remove("tb-drag-over");
+        const from = tbDragFrom !== null ? tbDragFrom : Number(e.dataTransfer?.getData("text/plain"));
+        if (Number.isInteger(from) && from !== pos) {
+          moveTbItem(from, pos);
+        }
+      });
+
+      // Touch drag support
+      item.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch" || (e.target && e.target.closest("button"))) return;
+        tbDragFrom = pos;
+        item.classList.add("tb-dragging");
+        const onMove = (ev) => {
+          const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+          const targetItem = hit ? hit.closest(".tb-order-item") : null;
+          listEl.querySelectorAll(".tb-order-item").forEach(el => el.classList.remove("tb-drag-over"));
+          if (targetItem && Number(targetItem.dataset.tbpos) !== tbDragFrom) {
+            targetItem.classList.add("tb-drag-over");
+          }
+        };
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+          const targetItem = hit ? hit.closest(".tb-order-item") : null;
+          listEl.querySelectorAll(".tb-order-item").forEach(el => el.classList.remove("tb-dragging", "tb-drag-over"));
+          if (targetItem) {
+            const toPos = Number(targetItem.dataset.tbpos);
+            if (Number.isInteger(toPos) && toPos !== tbDragFrom) moveTbItem(tbDragFrom, toPos);
+          }
+          tbDragFrom = null;
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+    });
+  }
+
   function renderRuleBadges() {
-    const r = RULES[state.rulesetName];
+    const r = getEffectiveRuleset();
+    const tieLabel = r.tie_resolution === "seating" ? "座位优先" : "同分平分";
     const badges = [
       `起始 ${r.starting_pts}`,
       `马点 ${r.placement_pts.join("/")}`,
       r.kiriage_mangan ? "切上满贯" : "无切上",
-      r.tie_resolution === "seating" ? "同分看座次" : "同分平分",
+      state.tieResolutionOverride ? `局内${tieLabel}(自定)` : `局内${tieLabel}`,
       r.has_west_round ? `西入(<${r.west_round_entry_threshold ?? 30000})` : "无西入",
       r.continue_on_negative_score ? "击飞继续" : "击飞终局",
       r.dealer_continuation_in_1st ? "亲一位可连庄" : "亲一位终了"
@@ -3050,6 +3372,24 @@
     document.querySelectorAll("#playerFilterTabs .tab-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.filter === state.playerFilter);
     });
+    document.querySelectorAll("#tieResGroup .seg-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tieres === (state.tieResolutionOverride || ""));
+    });
+    const tieHint = $("tieResHint");
+    if (tieHint) {
+      if (state.tieResolutionOverride) {
+        tieHint.textContent = "已自定义";
+        tieHint.className = "badge badge-accent";
+      } else {
+        const defText = RULES[state.rulesetName].tie_resolution === "seating" ? "座位优先" : "同分平分";
+        tieHint.textContent = `默认: ${defText}`;
+        tieHint.className = "badge";
+      }
+    }
+    document.querySelectorAll("#tbModeGroup .seg-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tbmode === (state.tiebreakerMode || "default"));
+    });
+    renderTiebreakerOrder();
     renderRuleBadges();
   }
 
@@ -3069,9 +3409,13 @@
       state.seats[toIdx] = tmp;
       showToast(`已交换 ${WINDS[fromIdx]} 与 ${WINDS[toIdx]} 的全部数据`);
     }
+    if (Array.isArray(state.tiebreakerOrder) && state.tiebreakerOrder.length === 4) {
+      state.tiebreakerOrder = state.tiebreakerOrder.map(s => (s === fromIdx ? toIdx : (s === toIdx ? fromIdx : s)));
+    }
     state.honbaConfirmed = false;
     updateHonbaRemind();
     saveState();
+    renderTiebreakerOrder();
     renderSeats();
     computeAndRenderResults();
   }
@@ -3090,7 +3434,11 @@
       state.seats.unshift(last);
       showToast("已将四家数据顺时针轮换一格");
     }
+    if (Array.isArray(state.tiebreakerOrder) && state.tiebreakerOrder.length === 4) {
+      state.tiebreakerOrder = state.tiebreakerOrder.map(s => (s + 1) % 4);
+    }
     saveState();
+    renderTiebreakerOrder();
     renderSeats();
     computeAndRenderResults();
   }
@@ -3253,7 +3601,7 @@
   }
 
   function computeAndRenderResults() {
-    const ruleset = RULES[state.rulesetName];
+    const ruleset = getEffectiveRuleset();
     const startPts = state.seats.map(s => Number(s.startPts) || 0);
     const ptsInHand = state.seats.map(s => Number(s.handPts) || 0);
     const riichiStatus = state.seats.map(s => (s.riichi ? 1 : 0));
@@ -3296,6 +3644,15 @@
     const customTb = parseNumberList(state.tiebreakerRaw);
     if (customTb.length === allPts.length) {
       tiebreaker = customTb;
+    } else if (state.tiebreakerMode === "custom" && Array.isArray(state.tiebreakerOrder) && state.tiebreakerOrder.length === 4) {
+      tiebreaker = new Array(allPts.length).fill(0);
+      state.tiebreakerOrder.forEach((seatIdx, priorityRank) => {
+        if (seatIdx >= 0 && seatIdx < 4) tiebreaker[seatIdx] = priorityRank;
+      });
+      if (otherPts.length > 0) {
+        const othersSorted = otherPts.map((pts, k) => ({ idx: 4 + k, pts })).sort((a, b) => (b.pts - a.pts) || (a.idx - b.idx));
+        othersSorted.forEach((item, r) => { tiebreaker[item.idx] = 4 + r; });
+      }
     } else {
       const sorted = allPts.map((pts, idx) => ({ idx, pts })).sort((a, b) => (b.pts - a.pts) || (a.idx - b.idx));
       tiebreaker = new Array(allPts.length).fill(0);
@@ -3382,7 +3739,11 @@
     const cardsHtml = [];
     const textLines = [];
 
-    textLines.push(`=== ${ruleset.name} | ${WINDS[oya]}亲 | ${honba}本场 | 供托${deposit} ===`);
+    const tieResText = ruleset.tie_resolution === "seating" ? "座位优先" : "同分平分";
+    const tbText = customTb.length === allPts.length
+      ? `进阶自定义[${customTb.join(",")}]`
+      : (state.tiebreakerMode === "custom" ? `固定顺序[${state.tiebreakerOrder.map(shortSeatLabel).join(">")}]` : "先行有利");
+    textLines.push(`=== ${ruleset.name} | ${WINDS[oya]}亲 | ${honba}本场 | 供托${deposit} | 局内:${tieResText} | 总分:${tbText} ===`);
     textLines.push(`当前得分: ${[0, 1, 2, 3].map(i => `${seatLabel(i)} ${currentPts[i].toFixed(1)}(${currentRank[i]}位)`).join(" | ")}`);
     textLines.push("");
 
@@ -3508,9 +3869,57 @@
 
   $("rulesetSelect").addEventListener("change", (e) => {
     state.rulesetName = e.target.value;
-    renderRuleBadges();
+    state.tieResolutionOverride = "";
+    renderControls();
     saveState();
     computeAndRenderResults();
+  });
+
+  $("tieResGroup").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tieres]");
+    if (!btn) return;
+    state.tieResolutionOverride = btn.dataset.tieres;
+    saveState();
+    renderControls();
+    computeAndRenderResults();
+  });
+
+  $("tbModeGroup").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tbmode]");
+    if (!btn) return;
+    const mode = btn.dataset.tbmode;
+    if (mode === "custom" && state.tiebreakerMode !== "custom") {
+      // Seed custom order from current starting points descending (先行有利) so user adjusts from a sensible starting point
+      const sorted = [0, 1, 2, 3].sort((a, b) => ((Number(state.seats[b].startPts) || 0) - (Number(state.seats[a].startPts) || 0)) || (a - b));
+      state.tiebreakerOrder = sorted;
+    }
+    state.tiebreakerMode = mode;
+    saveState();
+    renderControls();
+    computeAndRenderResults();
+  });
+
+  $("tbOrderList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tbmove]");
+    if (!btn) return;
+    const pos = Number(btn.dataset.pos);
+    const dir = btn.dataset.tbmove;
+    const target = dir === "left" ? pos - 1 : pos + 1;
+    if (target < 0 || target > 3) return;
+    const arr = state.tiebreakerOrder.slice();
+    [arr[pos], arr[target]] = [arr[target], arr[pos]];
+    state.tiebreakerOrder = arr;
+    saveState();
+    renderTiebreakerOrder();
+    computeAndRenderResults();
+  });
+
+  $("btnTbSyncStart").addEventListener("click", () => {
+    state.tiebreakerOrder = [0, 1, 2, 3].sort((a, b) => ((Number(state.seats[b].startPts) || 0) - (Number(state.seats[a].startPts) || 0)) || (a - b));
+    saveState();
+    renderTiebreakerOrder();
+    computeAndRenderResults();
+    showToast("已按当前起始分重新排序");
   });
 
   $("honbaInput").addEventListener("input", (e) => {
@@ -3581,6 +3990,7 @@
     if (!Number.isInteger(idx) || !field) return;
     if (field === "name") {
       state.seats[idx].name = e.target.value;
+      renderTiebreakerOrder();
     } else if (field === "startPts") {
       state.seats[idx].startPts = e.target.value === "" ? 0 : Number(e.target.value);
     } else if (field === "handPts") {
@@ -3619,6 +4029,7 @@
 
   $("tiebreakerInput").addEventListener("input", (e) => {
     state.tiebreakerRaw = e.target.value;
+    renderTiebreakerOrder();
     scheduleCalc();
   });
 
@@ -4325,7 +4736,9 @@
       `<span class="exam-meta-pill">亲家 <strong>选手 ${sc.oya} (${WINDS[sc.oya]})</strong></span>`,
       `<span class="exam-meta-pill pill-alert">本场 <strong class="tabular">${sc.honba}</strong></span>`,
       `<span class="exam-meta-pill pill-alert">场上供托 <strong class="tabular">${sc.deposit}</strong> <span class="pill-sub">(${sc.deposit * 1000} 点)</span></span>`,
-      `<span class="exam-meta-pill pill-alert">切上满贯 <strong>${rules.kiriage_mangan ? "有" : "无"}</strong></span>`
+      `<span class="exam-meta-pill pill-alert">切上满贯 <strong>${rules.kiriage_mangan ? "有" : "无"}</strong></span>`,
+      `<span class="exam-meta-pill">局内同分 <strong>${rules.tie_resolution === "seating" ? "座位优先" : "同分平分"}</strong></span>`,
+      `<span class="exam-meta-pill">总分同分 <strong>先行有利 (赛前分高优先)</strong></span>`
     ];
     $("examMetaPills").innerHTML = pills.join("");
 
