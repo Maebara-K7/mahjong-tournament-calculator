@@ -105,8 +105,17 @@ def generate_all_possible_points(kiriage_mangan=True, allow_double_yakuman=False
     return oya_tsumo, ko_tsumo, oya_ron, ko_ron
 
 
+def resolve_placement_pts(placement_pts, pts_in_hand):
+    # placement_pts 可以是固定列表，或 {"threshold", "by_floaters"} (按水上人数取马点，如连盟)
+    if isinstance(placement_pts, (list, tuple)):
+        return placement_pts
+    floaters = sum(1 for p in pts_in_hand if p >= placement_pts["threshold"])
+    return placement_pts["by_floaters"][floaters]
+
+
 def game_pts(pts_in_hand, placement_pts, starting=25000, tie_resolution="split_points",
              deposit_final_draw_recipient="first_place"):
+    placement_pts = resolve_placement_pts(placement_pts, pts_in_hand)
     # 生成玩家索引和对应点数的列表
     player_points = list(enumerate(pts_in_hand))
     # 按点数从高到低排序

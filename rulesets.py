@@ -88,5 +88,29 @@ RULES = {
         "continue_on_negative_score": False,
         "dealer_continuation_in_1st": False,
         "deposit_final_draw_recipient": "first_place"
+    },
+
+    "JPML": {
+        "name": "日本职业麻将联盟 (连盟) 规则",
+        # 连盟：顺位马随「水上人数」(终局点数 >= 30000 的人数) 变化
+        "placement_pts": {
+            "threshold": 30000,
+            "by_floaters": {
+                0: [0, 0, 0, 0],
+                1: [12, -1, -3, -8],
+                2: [8, 4, -4, -8],
+                3: [8, 3, 1, -12],
+                4: [0, 0, 0, 0]
+            }
+        },
+        "starting_pts": 30000,
+        "kiriage_mangan": False,
+        "allow_double_yakuman": False,
+        "allow_composite_yakuman": True,
+        "tie_resolution": "split_points",
+        "has_west_round": False,
+        "continue_on_negative_score": True,
+        "dealer_continuation_in_1st": True,
+        "deposit_final_draw_recipient": "first_place"
     }
 }
