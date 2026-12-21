@@ -111,6 +111,6 @@ RULES = {
         "has_west_round": False,
         "continue_on_negative_score": True,
         "dealer_continuation_in_1st": True,
-        "deposit_final_draw_recipient": "first_place"
+        "deposit_final_draw_recipient": "unclaimed"
     }
 }
