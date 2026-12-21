@@ -140,5 +140,20 @@ RULES = {
         "continue_on_negative_score": True,
         "dealer_continuation_in_1st": True,
         "deposit_final_draw_recipient": "unclaimed"
+    },
+
+    "GSZ": {
+        "name": "国内公式战 规则 (15-5 切上)",
+        "placement_pts": [15, 5, -5, -15],
+        "starting_pts": 25000,
+        "kiriage_mangan": True,
+        "allow_double_yakuman": True,
+        "allow_composite_yakuman": True,
+        "tie_resolution": "seating",
+        "has_west_round": True,
+        "west_round_entry_threshold": 30000,
+        "continue_on_negative_score": False,
+        "dealer_continuation_in_1st": False,
+        "deposit_final_draw_recipient": "first_place"
     }
 }
