@@ -112,5 +112,33 @@ RULES = {
         "continue_on_negative_score": True,
         "dealer_continuation_in_1st": True,
         "deposit_final_draw_recipient": "unclaimed"
+    },
+
+    "WRC": {
+        "name": "WRC 世界立直麻将锦标赛 规则",
+        "placement_pts": [15, 5, -5, -15],
+        "starting_pts": 30000,
+        "kiriage_mangan": True,
+        "allow_double_yakuman": False,
+        "allow_composite_yakuman": True,
+        "tie_resolution": "split_points",
+        "has_west_round": False,
+        "continue_on_negative_score": True,
+        "dealer_continuation_in_1st": True,
+        "deposit_final_draw_recipient": "unclaimed"
+    },
+
+    "WRCR": {
+        "name": "WRC-R 规则 (马点 30-10)",
+        "placement_pts": [30, 10, -10, -30],
+        "starting_pts": 30000,
+        "kiriage_mangan": True,
+        "allow_double_yakuman": False,
+        "allow_composite_yakuman": True,
+        "tie_resolution": "split_points",
+        "has_west_round": False,
+        "continue_on_negative_score": True,
+        "dealer_continuation_in_1st": True,
+        "deposit_final_draw_recipient": "unclaimed"
     }
 }
